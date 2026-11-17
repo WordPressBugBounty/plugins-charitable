@@ -1,3 +1,10 @@
+# 1.8.15.2
+* FIX: Security: completing a Square connection, on either of the two Square connect screens, now requires a request this site started, matching the Stripe Connect fix in this release.
+* FIX: Security: completing a Stripe Connect setup now requires a request this site started, so a link from elsewhere can no longer connect someone else's Stripe account and redirect donations to it.
+* FIX: Security: the donation form and its donation amount field can no longer be requested for an unpublished campaign, so a draft, pending or private campaign no longer discloses its title or suggested amounts.
+* FIX: Security: improved permission checks on an admin dashboard request.
+* FIX: A Stripe publishable key saved in the wrong format now produces a clear admin notice and a log entry.
+
 # 1.8.15.1
 * FIX: Security: improved handling of Stripe API keys saved in settings. Also fixes the Manually Modify Keys link, and Stripe webhooks being rejected after saving or on sites with more than one webhook endpoint, which left donations Pending.
 * FIX: Security: improved validation of PayPal IPN responses and escaping of gateway fields in the donation log.

@@ -1275,15 +1275,27 @@ if ( ! class_exists( 'Charitable_Builder_Panel_Design' ) ) :
 		 * Sort Add Field buttons by order provided.
 		 *
 		 * @since 1.8.0
+		 * @version 1.8.15.2 Treat a missing `order` key as 0 instead of warning on
+		 *                   every comparison.
 		 *
 		 * @param array $a First item.
 		 * @param array $b Second item.
 		 *
-		 * @return array
+		 * @return int Less than, equal to, or greater than zero, as usort() expects.
 		 */
 		public function field_order( $a, $b ) {
 
-			return $a['order'] - $b['order'];
+			/**
+			 * The three groups are declared with empty `fields` arrays, so every field
+			 * being sorted here arrives through the charitable_builder_design_buttons
+			 * filter and a contributor can register one without an `order` key.
+			 * Reading the key unguarded warned twice per comparison pair, on every
+			 * campaign builder page load.
+			 */
+			$charitable_a_order = isset( $a['order'] ) ? (int) $a['order'] : 0;
+			$charitable_b_order = isset( $b['order'] ) ? (int) $b['order'] : 0;
+
+			return $charitable_a_order - $charitable_b_order;
 		}
 
 		/**

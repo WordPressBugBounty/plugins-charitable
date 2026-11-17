@@ -4,7 +4,7 @@ Tags: donation, donate, fundraising, crowdfunding, recurring donations
 Requires at least: 5.9
 Tested up to: 7.1.4
 Requires PHP: 7.4
-Stable tag: 1.8.15.1
+Stable tag: 1.8.15.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -271,6 +271,13 @@ You can post in the [support forum](https://wordpress.org/support/plugin/charita
 6. Setting up Charitable Donation Forms: The General settings area.
 
 == Changelog ==
+
+= Donation Form & Fundraising Campaigns v1.8.15.2 =
+* FIX: Security: completing a Square connection, on either of the two Square connect screens, now requires a request this site started, matching the Stripe Connect fix in this release.
+* FIX: Security: completing a Stripe Connect setup now requires a request this site started, so a link from elsewhere can no longer connect someone else's Stripe account and redirect donations to it.
+* FIX: Security: the donation form and its donation amount field can no longer be requested for an unpublished campaign, so a draft, pending or private campaign no longer discloses its title or suggested amounts.
+* FIX: Security: improved permission checks on an admin dashboard request.
+* FIX: A Stripe publishable key saved in the wrong format now produces a clear admin notice and a log entry.
 
 = Donation Form & Fundraising Campaigns v1.8.15.1 =
 * FIX: Security: improved handling of Stripe API keys saved in settings. Also fixes the Manually Modify Keys link, and Stripe webhooks being rejected after saving or on sites with more than one webhook endpoint, which left donations Pending.

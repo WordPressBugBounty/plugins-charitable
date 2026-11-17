@@ -278,9 +278,25 @@ if ( ! class_exists( 'Charitable_Public' ) ) :
 				$keys     = $gateway->get_keys();
 				$settings = get_option( 'charitable_settings' );
 
+				$charitable_has_stripe_key    = isset( $keys['public_key'] ) && ! empty( $keys['public_key'] );
+				$charitable_stripe_key_usable = $charitable_has_stripe_key && Charitable_Gateway_Stripe_AM::is_publishable_key( $keys['public_key'] );
+
+				/*
+				 * A key is present but is not a publishable key, so every branch below is skipped and
+				 * Stripe never loads. Before 1.8.15.2 that outcome was completely silent: the donation
+				 * form still rendered, the card fields simply never appeared, and nothing was written
+				 * anywhere that would let anyone work out why. Record it so the state is diagnosable
+				 * from the log instead of only by reading the stored key by eye.
+				 *
+				 * @since 1.8.15.2
+				 */
+				if ( $charitable_has_stripe_key && ! $charitable_stripe_key_usable ) {
+					self::log_unusable_stripe_publishable_key( $keys['public_key'] );
+				}
+
 				// If there is no public key, skip loading Stripe scripts but continue.
 				// Only a publishable key (pk_) may reach the browser; anything else (e.g. a secret key saved in the wrong field) is never output.
-				if ( isset( $keys['public_key'] ) && ! empty( $keys['public_key'] ) && 0 === strpos( $keys['public_key'], 'pk_' ) ) {
+				if ( $charitable_stripe_key_usable ) {
 
 					$cc_fields_format = ( ! empty( $settings['gateways_stripe']['cc_fields_format'] ) && '' !== $settings['gateways_stripe']['cc_fields_format'] ) ? $settings['gateways_stripe']['cc_fields_format'] : '';
 
@@ -348,6 +364,52 @@ if ( ! class_exists( 'Charitable_Public' ) ) :
 				true
 			);
 			wp_enqueue_script( 'charitable-frontend-v2' );
+		}
+
+		/**
+		 * Record that Stripe could not load because the publishable key field holds something else.
+		 *
+		 * Throttled to one entry an hour. This runs on every page that enqueues the donation scripts and
+		 * an unusable key persists until somebody edits the settings, so an unthrottled call would write
+		 * a row per page view for as long as the site stayed broken.
+		 *
+		 * The key is never written to the log, only the shape of its prefix, which is the part that tells
+		 * the reader whether a secret key is sitting in the publishable field and therefore whether the
+		 * key also has to be rolled in Stripe.
+		 *
+		 * @since  1.8.15.2
+		 *
+		 * @param  string $key The value found in the publishable key field.
+		 * @return void
+		 */
+		private static function log_unusable_stripe_publishable_key( $key ) {
+
+			if ( ! function_exists( 'charitable_log' ) || ! class_exists( 'Charitable_Gateway_Stripe_AM' ) ) {
+				return;
+			}
+
+			if ( get_transient( 'charitable_stripe_unusable_publishable_key' ) ) {
+				return;
+			}
+
+			set_transient( 'charitable_stripe_unusable_publishable_key', 1, HOUR_IN_SECONDS );
+
+			charitable_log(
+				'Stripe: publishable key unusable',
+				sprintf(
+					/* translators: %1$s: Test or Live. %2$s: description of what the field contains. */
+					__( 'Stripe scripts were not loaded because the %1$s Publishable Key field contains %2$s rather than a publishable key, which always begins with pk_. Donations cannot be completed until it is corrected under Charitable > Settings > Payment Gateways > Stripe.', 'charitable' ),
+					charitable_get_option( 'test_mode' ) ? __( 'Test', 'charitable' ) : __( 'Live', 'charitable' ),
+					Charitable_Gateway_Stripe_AM::looks_like_secret_key( $key )
+						? __( 'a secret or restricted key (sk_ or rk_)', 'charitable' )
+						: __( 'an unrecognised value', 'charitable' )
+				),
+				array(
+					'type'   => array( 'payment', 'gateway' ),
+					'level'  => 'error',
+					'source' => 'stripe',
+				)
+			);
 		}
 
 		/**

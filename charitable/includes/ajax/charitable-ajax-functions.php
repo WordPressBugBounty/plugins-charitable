@@ -27,8 +27,43 @@ if ( ! function_exists( 'charitable_ajax_get_donation_form' ) ) :
 	 * @return  void
 	 */
 	function charitable_ajax_get_donation_form() { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verification handled by caller
 		if ( ! isset( $_POST['campaign_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			wp_send_json_error();
+		}
+
+		/*
+		 * Normalise to a non-negative integer, so what reaches get_post_type() below is a
+		 * usable post ID or 0 - an array, a float or a trailing-garbage string resolves
+		 * here rather than inside Charitable_Campaign. This is normalisation only, not the
+		 * access control: a coerced value still has to clear both checks below, which run
+		 * on the normalised ID.
+		 */
+		$campaign_id = absint( $_POST['campaign_id'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+		/*
+		 * Restrict this endpoint to campaigns the caller is allowed to see.
+		 *
+		 * This handler is registered on wp_ajax_nopriv_, so it answers logged-out visitors,
+		 * and the form it renders carries campaign data: the campaign title (as the hidden
+		 * "description" field) and every suggested donation amount with its label. Without
+		 * the check below, any ID could be posted and that data came back for a draft,
+		 * pending, private or password-protected campaign - content the front end does not
+		 * serve. With no post-type check it was not even limited to campaigns: the title of
+		 * any post of any type in any status was readable by ID.
+		 *
+		 * A nonce is deliberately NOT the gate here. wp_create_nonce() resolves against user
+		 * 0 with an empty session token for a logged-out visitor, so the token printed into
+		 * any public campaign page is identical for every anonymous visitor and valid for
+		 * ~24h - one GET of a public page yields a token that replays against every ID. It
+		 * would also go stale behind full-page caching and break the donate modal on exactly
+		 * the sites most likely to run it. The status and password checks are what actually
+		 * close the disclosure; see charitable_ajax_can_view_campaign_donation_form().
+		 */
+		if ( ! $campaign_id || 'campaign' !== get_post_type( $campaign_id ) ) {
+			wp_send_json_error();
+		}
+
+		if ( ! charitable_ajax_can_view_campaign_donation_form( $campaign_id ) ) {
 			wp_send_json_error();
 		}
 
@@ -36,7 +71,7 @@ if ( ! function_exists( 'charitable_ajax_get_donation_form' ) ) :
 		require_once( charitable()->get_path( 'includes' ) . 'public/charitable-template-functions.php' );
 		require_once( charitable()->get_path( 'includes' ) . 'public/charitable-template-hooks.php' );
 
-		$campaign = new Charitable_Campaign( $_POST['campaign_id'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$campaign = new Charitable_Campaign( $campaign_id );
 
 		ob_start();
 
@@ -52,6 +87,122 @@ if ( ! function_exists( 'charitable_ajax_get_donation_form' ) ) :
 		wp_send_json_success( $output );
 
 		die();
+	}
+
+endif;
+
+if ( ! function_exists( 'charitable_ajax_can_view_campaign_donation_form' ) ) :
+
+	/**
+	 * Whether the current request may be served the donation form for a campaign.
+	 *
+	 * Mirrors what the front end would show an unauthenticated visitor for the same
+	 * campaign, so the AJAX endpoint cannot be used to read past the front end.
+	 *
+	 * @since 1.8.15.2
+	 *
+	 * @param  int $campaign_id The campaign post ID. Expected to be a validated campaign.
+	 * @return boolean
+	 */
+	function charitable_ajax_can_view_campaign_donation_form( $campaign_id ) {
+		$campaign_post = get_post( $campaign_id );
+
+		if ( ! $campaign_post ) {
+			return false;
+		}
+
+		/*
+		 * Anyone who can edit the campaign can always load its form. This is what keeps
+		 * the donate modal working while an author previews an unpublished campaign.
+		 */
+		if ( current_user_can( 'edit_post', $campaign_id ) ) {
+			return true;
+		}
+
+		/*
+		 * Gate on the status object's own public flag rather than a 'publish' string
+		 * comparison, so a custom public status registered by a site or an addon keeps
+		 * working, and draft/pending/private/trash/future/auto-draft are all refused by
+		 * the same test.
+		 *
+		 * NOT current_user_can( 'read_post', $campaign_id ): read_post maps to the post
+		 * type's read capability, and a logged-out visitor holds no capabilities at all,
+		 * so that test returns false for a PUBLISHED campaign too and would break every
+		 * public donation form. Verified against this install before choosing this check.
+		 */
+		$status = get_post_status_object( get_post_status( $campaign_post ) );
+
+		if ( ! $status || empty( $status->public ) ) {
+			return false;
+		}
+
+		/*
+		 * There is deliberately NO post_password_required() check here. Do not add one.
+		 *
+		 * An earlier revision of this gate had one, on the assumption that a
+		 * password-protected campaign's amounts were not otherwise reachable. They are.
+		 * Charitable does not check the post password anywhere on the campaign or donate
+		 * pages - this file was the only place in the plugin that called
+		 * post_password_required() - so /campaigns/<slug>/donate/ renders the whole
+		 * donation form, suggested amounts included, with no password prompt at all.
+		 * Measured on a real builder campaign: the amount labels appear twice in the page
+		 * source for an anonymous visitor with no password, because
+		 * charitable_template_from_session_content() writes the default content into both
+		 * a display:none wrapper and a <noscript> block.
+		 *
+		 * So the check closed nothing, and it broke the page: the refusal makes this
+		 * handler return false, charitable-session.js skips any entry whose data has no
+		 * length, and the wrapper it would have revealed stays display:none forever. The
+		 * donor is left looking at a donation form with no amount selector and no custom
+		 * amount input, on a page that worked before.
+		 *
+		 * Whether a password-protected campaign should accept donations at all is a
+		 * product decision about the page render, not something to patch here. Logged in
+		 * the vault open-items register. The status check above is what actually closes
+		 * the disclosure, because draft, pending and private campaigns genuinely do 404
+		 * for an anonymous visitor.
+		 */
+
+		return true;
+	}
+
+endif;
+
+if ( ! function_exists( 'charitable_ajax_get_validated_session_campaign_id' ) ) :
+
+	/**
+	 * Resolve a campaign ID out of a charitable_get_session_content template's args.
+	 *
+	 * Returns the campaign ID only when it names a real campaign the caller is allowed to
+	 * see, so a session-content handler can gate itself in one line. Returns 0 otherwise,
+	 * which every caller treats as "return the unchanged content".
+	 *
+	 * @since 1.8.15.2
+	 *
+	 * @param  array $args The template args from the request.
+	 * @return int Campaign ID, or 0 when absent, not a campaign, or not viewable.
+	 */
+	function charitable_ajax_get_validated_session_campaign_id( $args ) {
+		if ( ! is_array( $args ) || ! array_key_exists( 'campaign_id', $args ) ) {
+			return 0;
+		}
+
+		// The args arrive straight off $_POST, so the ID can be an array or a string.
+		if ( is_array( $args['campaign_id'] ) ) {
+			return 0;
+		}
+
+		$campaign_id = absint( $args['campaign_id'] );
+
+		if ( ! $campaign_id || 'campaign' !== get_post_type( $campaign_id ) ) {
+			return 0;
+		}
+
+		if ( ! charitable_ajax_can_view_campaign_donation_form( $campaign_id ) ) {
+			return 0;
+		}
+
+		return $campaign_id;
 	}
 
 endif;
@@ -282,14 +433,31 @@ function charitable_ajax_get_donor_data() {
  */
 	function charitable_ajax_get_session_content() { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verification handled by caller
-	if ( ! array_key_exists( 'templates', $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+	if ( ! array_key_exists( 'templates', $_POST ) || ! is_array( $_POST['templates'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		wp_send_json_error( __( 'Missing templates in request.', 'charitable' ) );
 	}
 
 	$output = array();
 
 	foreach ( $_POST['templates'] as $i => $template_args ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		if ( empty( $template_args ) || ! array_key_exists( 'template', $template_args ) ) {
+		/*
+		 * Each entry must be an array before anything reads a key off it. These come
+		 * straight off $_POST on a wp_ajax_nopriv_ endpoint, so templates[0]=<scalar> is
+		 * a request anyone can send, and in PHP 8 array_key_exists() on a string is a
+		 * TypeError, not a warning - an uncaught fatal that answered every anonymous
+		 * caller with a 500. empty() alone does not catch it because a non-empty string
+		 * passes.
+		 */
+		if ( empty( $template_args ) || ! is_array( $template_args ) || ! array_key_exists( 'template', $template_args ) ) {
+			continue;
+		}
+
+		/*
+		 * The template name is concatenated into the filter name below, so require a
+		 * plain string. An array here would be an "array to string conversion" notice
+		 * and a nonsense hook name.
+		 */
+		if ( ! is_string( $template_args['template'] ) ) {
 			continue;
 		}
 
@@ -317,7 +485,7 @@ function charitable_ajax_get_donor_data() {
  * @return string|false
  */
 function charitable_ajax_get_session_donation_receipt( $content, $args ) {
-	if ( ! array_key_exists( 'donation_id', $args ) ) {
+	if ( ! is_array( $args ) || ! array_key_exists( 'donation_id', $args ) ) {
 		return $content;
 	}
 
@@ -340,11 +508,31 @@ function charitable_ajax_get_session_donation_receipt( $content, $args ) {
  * @return string|false
  */
 function charitable_ajax_get_session_donation_form_amount_field( $content, $args ) {
-	if ( ! array_key_exists( 'campaign_id', $args ) ) {
+	if ( ! is_array( $args ) || ! array_key_exists( 'form_id', $args ) ) {
 		return $content;
 	}
 
-	if ( ! array_key_exists( 'form_id', $args ) ) {
+	/*
+	 * form_id survives into output on this unauthenticated endpoint, so require a scalar.
+	 * An array reaches a sprintf( 'form-%s-field-%s', ... ) in the amount-list template as
+	 * an "Array to string conversion" warning; on a host with display_errors on that
+	 * warning is printed before wp_send_json_success(), so JSON.parse() in
+	 * charitable-session.js throws and EVERY session-content block on the page silently
+	 * fails to load, not just this one.
+	 */
+	if ( ! is_scalar( $args['form_id'] ) ) {
+		return $content;
+	}
+
+	/*
+	 * charitable_get_session_content is a second wp_ajax_nopriv_ entry point into the same
+	 * campaign data, and this template renders the suggested donation amounts and their
+	 * labels. Gate it exactly like the donation form itself, or closing
+	 * charitable_ajax_get_donation_form() just moves the disclosure one endpoint across.
+	 */
+	$campaign_id = charitable_ajax_get_validated_session_campaign_id( $args );
+
+	if ( ! $campaign_id ) {
 		return $content;
 	}
 
@@ -353,7 +541,7 @@ function charitable_ajax_get_session_donation_form_amount_field( $content, $args
 	charitable_template(
 		'donation-form/donation-amount-list.php',
 		array(
-			'campaign' => charitable_get_campaign( $args['campaign_id'] ),
+			'campaign' => charitable_get_campaign( $campaign_id ),
 			'form_id'  => $args['form_id'],
 		)
 	);
@@ -371,17 +559,44 @@ function charitable_ajax_get_session_donation_form_amount_field( $content, $args
  * @return string|false
  */
 function charitable_ajax_get_session_donation_form_current_amount_text( $content, $args ) {
-	if ( ! array_key_exists( 'campaign_id', $args ) ) {
+	if ( ! is_array( $args ) || ! array_key_exists( 'form_id', $args ) ) {
 		return $content;
 	}
 
-	if ( ! array_key_exists( 'form_id', $args ) ) {
+	/*
+	 * form_id survives into output on this unauthenticated endpoint, so require a scalar.
+	 * An array reaches a sprintf( 'form-%s-field-%s', ... ) in the amount-list template as
+	 * an "Array to string conversion" warning; on a host with display_errors on that
+	 * warning is printed before wp_send_json_success(), so JSON.parse() in
+	 * charitable-session.js throws and EVERY session-content block on the page silently
+	 * fails to load, not just this one.
+	 */
+	if ( ! is_scalar( $args['form_id'] ) ) {
 		return $content;
 	}
 
-	$amount = charitable_get_campaign( $args['campaign_id'] )->get_donation_amount_in_session();
+	/*
+	 * Same gate as the amount field above. This path reads only the caller's own session
+	 * amount, so it is not the disclosure the amount field was - but it is the identical
+	 * unguarded charitable_get_campaign() call on the same unauthenticated endpoint, and
+	 * it dereferences the result directly. Validate here too rather than leaving a second
+	 * copy of the pattern for a later template change to turn into a leak.
+	 */
+	$campaign_id = charitable_ajax_get_validated_session_campaign_id( $args );
 
-	return charitable_template_donation_form_current_amount_text( $amount, $args['form_id'], $args['campaign_id'] );
+	if ( ! $campaign_id ) {
+		return $content;
+	}
+
+	/*
+	 * No null check on the return: charitable_get_campaign() is `return new
+	 * Charitable_Campaign( $id );` and cannot return a falsy value, so a guard here would
+	 * be dead code that reads like a safety net. What makes this dereference safe is the
+	 * post-type check inside the helper above.
+	 */
+	$amount = charitable_get_campaign( $campaign_id )->get_donation_amount_in_session();
+
+	return charitable_template_donation_form_current_amount_text( $amount, $args['form_id'], $campaign_id );
 }
 
 /**

@@ -507,10 +507,21 @@ if ( ! class_exists( 'Charitable_Gateway_Stripe_AM' ) ) :
 
 			}
 
+			$state = str_pad( wp_rand( wp_rand(), PHP_INT_MAX ), 100, wp_rand(), STR_PAD_BOTH );
+
+			/*
+			 * Record the state so the completion can tell it apart from one an attacker
+			 * minted. Without this the state was write-only: it went out to the relay and
+			 * Charitable_Gateways::connect_gateways() had nothing to compare the returned
+			 * value against, so it accepted any state at all. The format is unchanged on
+			 * purpose; the relay redeems against it.
+			 */
+			charitable_get_helper( 'gateways' )->remember_connect_state( 'stripe', $state );
+
 			return add_query_arg(
 				array(
 					'live_mode'         => (int) ! charitable_get_option( 'test_mode' ), // (int) ! $this->is_test_mode(),
-					'state'             => str_pad( wp_rand( wp_rand(), PHP_INT_MAX ), 100, wp_rand(), STR_PAD_BOTH ),
+					'state'             => $state,
 					'customer_site_url' => urlencode( $redirect_url ),
 				),
 				'https://wpcharitable.com/stripe-connect/?wpcharitable_gateway_connect_init=stripe_connect' // todo: filter market site url.
@@ -572,6 +583,40 @@ if ( ! class_exists( 'Charitable_Gateway_Stripe_AM' ) ) :
 			}
 
 			return $keys;
+		}
+
+		/**
+		 * Whether a value is shaped like a Stripe publishable key.
+		 *
+		 * Publishable keys always carry the `pk_` prefix (`pk_live_`, `pk_test_`). This is the single
+		 * definition of "usable" shared by the front end, which refuses to print anything else, and by
+		 * the admin notice that explains why Stripe stopped loading, so the two cannot drift apart and
+		 * start disagreeing about whether a given site is broken.
+		 *
+		 * @since  1.8.15.2
+		 *
+		 * @param  mixed $key The value stored in a publishable key field.
+		 * @return boolean
+		 */
+		public static function is_publishable_key( $key ) {
+			return is_string( $key ) && 0 === strpos( $key, 'pk_' );
+		}
+
+		/**
+		 * Whether a value is shaped like a Stripe secret or restricted key.
+		 *
+		 * Used only to sharpen the admin notice. A publishable field holding `sk_` or `rk_` was reachable
+		 * through the settings-save bug fixed in 1.8.15.1, and that value was printed on donation pages,
+		 * so those sites have to roll the key in Stripe rather than merely correct the field. A field
+		 * holding some other unrecognised string was never exposed and only needs correcting.
+		 *
+		 * @since  1.8.15.2
+		 *
+		 * @param  mixed $key The value stored in a publishable key field.
+		 * @return boolean
+		 */
+		public static function looks_like_secret_key( $key ) {
+			return is_string( $key ) && ( 0 === strpos( $key, 'sk_' ) || 0 === strpos( $key, 'rk_' ) );
 		}
 
 		/**

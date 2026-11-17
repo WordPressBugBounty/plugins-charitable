@@ -161,12 +161,46 @@ if ( ! class_exists( 'Charitable_Square_Connect' ) ) :
 				return;
 			}
 
+			/*
+			 * Only redeem a state this site minted.
+			 *
+			 * This is the third surface of the same CSRF reported by Patchstack against
+			 * Stripe Connect in 1.8.15.1, and the one furthest from that report: it is in a
+			 * different file, on admin_init rather than init, and it was in neither the
+			 * report nor the first audit. handle_actions() guards only on
+			 * charitable_current_user_can( 'manage_options' ) and not doing AJAX, which says
+			 * the administrator may connect Square, not that they asked to. So a cross-site
+			 * top-level GET of ?square_connect=complete&state=<attacker state> made their
+			 * browser redeem the attacker's Square authorisation, and maybe_save_connection()
+			 * saved it as this site's own.
+			 *
+			 * Note handle_disconnect() a few lines above already verifies a
+			 * charitable_square_disconnect nonce. Disconnecting was protected; connecting was
+			 * not. That same asymmetry held for Stripe and for the other Square flow.
+			 */
+			if ( ! charitable_get_helper( 'gateways' )->connect_state_exists( 'square_oauth', $state ) ) {
+				Charitable_Settings::get_instance()->add_update_message(
+					__( 'This Square connection request could not be verified, so nothing was saved. This can happen if the connection was started more than two hours ago, was already completed once, or was not started from this site. Please start the connection again from the Square settings.', 'charitable' ),
+					'error'
+				);
+
+				return;
+			}
+
+			/*
+			 * Consumed after the relay answers, not here. fetch_new_connection() is a network
+			 * call that can time out, and burning the state first would force the whole
+			 * Square authorisation to be repeated after any hiccup.
+			 */
 			$connection_raw = $this->fetch_new_connection( $state );
-			$connection     = $this->maybe_save_connection( $connection_raw );
+			$connection = $this->maybe_save_connection( $connection_raw );
 
 			if ( ! $connection ) {
 				return;
 			}
+
+			// The connection is saved; the state has done its job and must not be reusable.
+			charitable_get_helper( 'gateways' )->consume_connect_state( 'square_oauth', $state );
 
 			$mode = $connection->get_mode();
 
@@ -929,11 +963,58 @@ if ( ! class_exists( 'Charitable_Square_Connect' ) ) :
 
 			}
 
+			/*
+			 * A drop-in replacement for uniqid( '', true ): byte-for-byte the same shape,
+			 * 14 hex characters, a dot, then 8 digits, 23 characters in all - but sourced
+			 * from wp_rand() instead of the clock.
+			 *
+			 * Why not just keep uniqid(): it is unique, not unguessable. It is a microsecond
+			 * timestamp plus an LCG suffix, and the state is now the thing
+			 * handle_connected() verifies, so an attacker who can predict a state this site
+			 * is about to mint could carry that same value through their own Square
+			 * authorisation and have the stored state match.
+			 *
+			 * Why not simply append entropy, which is what the first version of this fix
+			 * did: that took the value from 23 characters to 56. The relay at
+			 * /oauth/square-connect redeems against this value - it goes out at action=init,
+			 * comes back on the completion URL, and is keyed on again at action=credentials -
+			 * and that contract cannot be tested from here. If it constrains length anywhere,
+			 * a longer state would come back altered, fail the comparison, and make Square
+			 * impossible to connect at all, with the administrator seeing only "could not be
+			 * verified". Keeping the exact shape removes that risk entirely, and the two
+			 * sibling flows in this release deliberately left their own formats alone for
+			 * the same reason.
+			 *
+			 * wp_rand() and not random_bytes(): this runs while the Square settings fields
+			 * are being built, so a throw here is a fatal on every Charitable settings page,
+			 * not a failed connect. random_bytes() throws when PHP has no usable CSPRNG;
+			 * wp_rand() cannot, and draws on the same source when one is available. (The
+			 * bare random_bytes() in charitable_crypto_encrypt() is not a precedent: a crypto
+			 * primitive should fail loudly, an admin screen should not.)
+			 *
+			 * Entropy is about 82 bits, which is ample for a single-use CSRF state.
+			 */
+			$charitable_state_hex = '';
+
+			for ( $charitable_i = 0; $charitable_i < 14; $charitable_i++ ) {
+				$charitable_state_hex .= dechex( wp_rand( 0, 15 ) );
+			}
+
+			$state = $charitable_state_hex . '.' . str_pad( (string) wp_rand( 0, 99999999 ), 8, '0', STR_PAD_LEFT );
+
+			/*
+			 * Record it, so the completion can tell it apart from a state an attacker minted.
+			 * Keyed as a separate gateway id from the other Square connect flow in
+			 * Charitable_Gateways::refresh_square_token(), so the two cannot redeem each
+			 * other's states.
+			 */
+			charitable_get_helper( 'gateways' )->remember_connect_state( 'square_oauth', $state );
+
 			return add_query_arg(
 				array(
 					'action'    => 'init',
 					'live_mode' => absint( $mode === 'live' ),
-					'state'     => uniqid( '', true ),
+					'state'     => $state,
 					'site_url'  => rawurlencode( $redirect_url ),
 					'scopes'    => implode( ' ', $this->get_scopes() ),
 				),

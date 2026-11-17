@@ -68,15 +68,34 @@ if ( ! class_exists( 'Charitable_Donation_Cancellation_Endpoint' ) ) :
 
 			/* A donation ID must be provided. */
 			if ( ! array_key_exists( 'donation_id', $args ) ) {
-				return $url;
+				return '';
+			}
+
+			$donation = charitable_get_donation( $args['donation_id'] );
+
+			/*
+			 * A donation id that no longer resolves (deleted, or simply wrong) used to
+			 * reach ->get_campaign_donations() on a non-object, which is fatal on PHP 8.
+			 */
+			if ( ! is_object( $donation ) ) {
+				return '';
 			}
 
 			/* Grab the first campaign donation. */
-			$campaign_donation = current( charitable_get_donation( $args['donation_id'] )->get_campaign_donations() );
+			$campaign_donations = $donation->get_campaign_donations();
+			$campaign_donation  = is_array( $campaign_donations ) ? current( $campaign_donations ) : false;
+
+			if ( ! is_object( $campaign_donation ) || empty( $campaign_donation->campaign_id ) ) {
+				return '';
+			}
 
 			$donation_page = charitable_get_permalink( 'campaign_donation_page', array(
 				'campaign_id' => $campaign_donation->campaign_id,
 			) );
+
+			if ( empty( $donation_page ) ) {
+				return '';
+			}
 
 			return esc_url_raw(
 				add_query_arg(

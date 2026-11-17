@@ -64,6 +64,7 @@ if ( ! class_exists( 'Charitable_Admin_Notices' ) ) :
 			add_action( 'admin_notices', array( $this, 'render_five_star_rating' ) );
 			add_action( 'admin_notices', array( $this, 'render_square_connection_error' ) );
 			add_action( 'admin_notices', array( $this, 'render_paypal_account_type_required_notice' ) );
+			add_action( 'admin_notices', array( $this, 'render_stripe_publishable_key_notice' ) );
 			add_action( 'charitable_dismiss_notice', array( $this, 'dismiss_five_star_notice' ), 10, 1 );
 			add_action( 'charitable_dismiss_notice', array( $this, 'dismiss_campaign_builder_notice' ), 10, 1 );
 			add_action( 'charitable_dismiss_notice', array( $this, 'dismiss_dashboard_reporting_notice' ), 10, 1 );
@@ -539,6 +540,91 @@ if ( ! class_exists( 'Charitable_Admin_Notices' ) ) :
 				__( '<strong>PayPal Commerce: Action Required.</strong> Donations are currently blocked because your Account Type has not been set. <a href="%s">Choose Nonprofit or Business</a> on the PayPal Commerce settings page to resume accepting donations.', 'charitable' ),
 				esc_url( $settings_url )
 			);
+
+			echo '<div class="notice notice-error" style="border-left-width:4px;"><p>' . wp_kses(
+				$message,
+				array(
+					'strong' => array(),
+					'a'      => array(
+						'href' => array(),
+					),
+				)
+			) . '</p></div>';
+		}
+
+		/**
+		 * Warn when the Stripe publishable key field does not hold a publishable key.
+		 *
+		 * Charitable_Public::enqueue_scripts() refuses to print anything but a `pk_` key to the browser,
+		 * which closed the exposure fixed in 1.8.15.1. The side effect is that a site whose publishable
+		 * field was overwritten with a secret key gets no Stripe JS at all: the donation form renders,
+		 * the card fields never appear, and nothing on screen says why. This notice is the missing
+		 * signal, so the failure is attributable instead of looking like "the form just does nothing".
+		 *
+		 * Sites holding an `sk_`/`rk_` value are told to roll the key as well as correct the field,
+		 * because that value was printed on donation pages for as long as it sat there.
+		 *
+		 * @since 1.8.15.2
+		 *
+		 * @return void
+		 */
+		public function render_stripe_publishable_key_notice() {
+			// Gate behind manage_options. The notice reports gateway configuration state and links to
+			// the settings page; only users who can actually fix it should see it.
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
+			// Only fire on Charitable admin screens, matching the PayPal notice above, so this never
+			// surfaces inside an unrelated plugin's admin context.
+			$screen = get_current_screen();
+			if ( is_null( $screen ) || ! in_array( $screen->id, charitable_get_charitable_screens(), true ) ) {
+				return;
+			}
+
+			if ( ! class_exists( 'Charitable_Gateway_Stripe_AM' ) ) {
+				return;
+			}
+
+			// Only fire when Stripe is actually an enabled gateway. A stored key can easily outlive the
+			// gateway being switched off, and a site not taking Stripe donations has nothing to fix.
+			$gateways = charitable_get_helper( 'gateways' );
+			if ( ! $gateways || ! $gateways->is_active_gateway( Charitable_Gateway_Stripe_AM::ID ) ) {
+				return;
+			}
+
+			$gateway = new Charitable_Gateway_Stripe_AM();
+			$keys    = $gateway->get_keys();
+
+			// An empty field is a different, pre-existing state: the gateway is simply not configured
+			// yet, which Charitable already reports elsewhere. Only a populated but unusable field is
+			// the silent failure this notice exists for.
+			if ( empty( $keys['public_key'] ) ) {
+				return;
+			}
+
+			if ( Charitable_Gateway_Stripe_AM::is_publishable_key( $keys['public_key'] ) ) {
+				return;
+			}
+
+			$mode         = charitable_get_option( 'test_mode' ) ? __( 'Test', 'charitable' ) : __( 'Live', 'charitable' );
+			$settings_url = admin_url( 'admin.php?page=charitable-settings&tab=gateways&group=gateways_stripe' );
+
+			if ( Charitable_Gateway_Stripe_AM::looks_like_secret_key( $keys['public_key'] ) ) {
+				$message = sprintf(
+					/* translators: %1$s: Test or Live. %2$s: settings URL. */
+					__( '<strong>Stripe: Action Required.</strong> Your %1$s Publishable Key field contains a secret key. Donations are blocked until a publishable key (it begins with pk_) is saved there. <a href="%2$s">Correct the key on the Stripe settings page</a>, then roll that secret key in your Stripe dashboard, because it was printed on your donation pages while it was stored in this field.', 'charitable' ),
+					esc_html( $mode ),
+					esc_url( $settings_url )
+				);
+			} else {
+				$message = sprintf(
+					/* translators: %1$s: Test or Live. %2$s: settings URL. */
+					__( '<strong>Stripe: Action Required.</strong> Your %1$s Publishable Key does not look like a publishable key (it should begin with pk_), so Stripe cannot load and donations are blocked. <a href="%2$s">Check the key on the Stripe settings page</a>.', 'charitable' ),
+					esc_html( $mode ),
+					esc_url( $settings_url )
+				);
+			}
 
 			echo '<div class="notice notice-error" style="border-left-width:4px;"><p>' . wp_kses(
 				$message,

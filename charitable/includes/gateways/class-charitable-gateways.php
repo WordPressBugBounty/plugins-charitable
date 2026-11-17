@@ -708,10 +708,162 @@ if ( ! class_exists( 'Charitable_Gateways' ) ) :
 		}
 
 		/**
+		 * Transient key for one gateway-connect state this site minted.
+		 *
+		 * One transient per state, not a list under a shared key, and keyed by a hash of the
+		 * state itself. That choice fixes three problems a shared list had:
+		 *
+		 * - no cap, so a state cannot be evicted. get_..._connect_url() mints on every admin
+		 *   page RENDER, not once per button the administrator can see, so a small cap burned
+		 *   far faster than it looked: five ordinary settings page loads were enough to evict
+		 *   a connection the administrator had genuinely started, and they then got a refusal
+		 *   telling them it had expired or was not started here, none of which was true.
+		 * - each state carries its own expiry, so the two-hour window is the real window. With
+		 *   one list the TTL was rewritten on every append, which silently extended the life of
+		 *   the oldest state every time any settings page was loaded.
+		 * - a single write, so there is no get/append/set race to lose a just-minted state
+		 *   when two requests for the same administrator overlap.
+		 *
+		 * Keyed per user as well: a state minted for one administrator must not be redeemable
+		 * in another administrator's session.
+		 *
+		 * @since 1.8.15.2
+		 *
+		 * @param  string $gateway_id The gateway the state belongs to, e.g. stripe or square.
+		 * @param  string $state      The state value.
+		 * @return string Empty string when there is no user, or the state is unusable.
+		 */
+		private function get_connect_state_key( $gateway_id, $state ) {
+			$user_id = (int) get_current_user_id();
+
+			if ( ! $user_id || ! is_string( $state ) || '' === $state || ! is_string( $gateway_id ) || '' === $gateway_id ) {
+				return '';
+			}
+
+			return 'charitable_cs_' . $gateway_id . '_' . $user_id . '_' . hash( 'sha256', $state );
+		}
+
+		/**
+		 * Record a gateway-connect state that this site minted.
+		 *
+		 * @since 1.8.15.2
+		 *
+		 * @param  string $gateway_id The gateway, e.g. stripe or square.
+		 * @param  string $state      The state that was just minted.
+		 * @return void
+		 */
+		public function remember_connect_state( $gateway_id, $state ) {
+			$key = $this->get_connect_state_key( $gateway_id, $state );
+
+			if ( '' === $key ) {
+				return;
+			}
+
+			/*
+			 * Two hours, not the one hour the PayPal onboarding token uses. Connecting a brand
+			 * new Stripe or Square account means creating the account and entering bank
+			 * details, which routinely runs longer; an expiry part way through costs the
+			 * administrator the whole flow.
+			 */
+			set_transient( $key, $state, 2 * HOUR_IN_SECONDS );
+		}
+
+		/**
+		 * Whether a gateway-connect state is one this site minted for the current user.
+		 *
+		 * Does NOT consume it. The completion handlers check this before doing any work, then
+		 * consume it with consume_connect_state() once the relay has actually returned a
+		 * usable payload - otherwise a relay timeout would burn the state and force the whole
+		 * authorisation round trip to be repeated.
+		 *
+		 * @since 1.8.15.2
+		 *
+		 * @param  string $gateway_id The gateway, e.g. stripe or square.
+		 * @param  string $state      The state supplied by the completion request.
+		 * @return boolean
+		 */
+		public function connect_state_exists( $gateway_id, $state ) {
+			$key = $this->get_connect_state_key( $gateway_id, $state );
+
+			if ( '' === $key ) {
+				return false;
+			}
+
+			$stored = get_transient( $key );
+
+			// hash_equals(), not ===, so a match cannot be found by timing.
+			return is_string( $stored ) && hash_equals( $stored, $state );
+		}
+
+		/**
+		 * Consume a gateway-connect state so it cannot be redeemed twice.
+		 *
+		 * @since 1.8.15.2
+		 *
+		 * @param  string $gateway_id The gateway, e.g. stripe or square.
+		 * @param  string $state      The state to consume.
+		 * @return void
+		 */
+		public function consume_connect_state( $gateway_id, $state ) {
+			$key = $this->get_connect_state_key( $gateway_id, $state );
+
+			if ( '' === $key ) {
+				return;
+			}
+
+			delete_transient( $key );
+		}
+
+		/**
+		 * End a Stripe Connect completion that cannot be trusted, without saving anything.
+		 *
+		 * Mirrors the existing relay-failure screen so a rejected or expired connection is
+		 * recoverable: the administrator gets a reason and a link back to the Stripe
+		 * settings to start again. Does not return.
+		 *
+		 * @since 1.8.15.2
+		 *
+		 * @param  string $reason   Why the connection was refused, shown to the administrator.
+		 * @param  string $group    Settings group to link back to, so the retry link lands on
+		 *                          the gateway the administrator was actually connecting.
+		 * @param  int    $response HTTP status to send. 403 by default: these are refusals,
+		 *                          not server faults, and a bare wp_die() would send a 500.
+		 * @return void
+		 */
+		private function stripe_connect_failed( $reason, $group = 'gateways_stripe', $response = 403 ) {
+			$stripe_account_settings_url = add_query_arg(
+				array(
+					'tab'   => 'gateways',
+					'page'  => 'charitable-settings',
+					'group' => is_string( $group ) && '' !== $group ? $group : 'gateways_stripe',
+				),
+				admin_url( 'admin.php' )
+			);
+
+			$message = wpautop( esc_html( $reason ) );
+
+			$message .= wpautop(
+				sprintf(
+					/* translators: %1$s Opening anchor tag, do not translate. %2$s Closing anchor tag, do not translate. */
+					__( 'Please %1$stry connecting again%2$s. If you continue to have this problem, please contact support.', 'charitable' ),
+					'<a href="' . esc_url( $stripe_account_settings_url ) . '">',
+					'</a>'
+				)
+			);
+
+			wp_die( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Assembled above from esc_html() and esc_url() parts.
+				$message,
+				esc_html__( 'Stripe connection not completed', 'charitable' ),
+				array( 'response' => (int) $response )
+			);
+		}
+
+		/**
 		 * Connects to Stripe by saving account information passed back to the plugin.
 		 *
 		 * @since   4.2.2
 		 * @version 1.8.9
+		 * @version 1.8.15.2 The state is now verified against one this site minted.
 		 *
 		 * @return void
 		 */
@@ -733,6 +885,44 @@ if ( ! class_exists( 'Charitable_Gateways' ) ) :
 			// Unable to redirect, bail.
 			if ( headers_sent() ) {
 				return;
+			}
+
+			/*
+			 * Only redeem a state this site actually minted.
+			 *
+			 * current_user_can() above is an authorisation check, not a CSRF one: it says the
+			 * person is allowed to connect Stripe, not that they asked to. This handler is on
+			 * 'init', so a single cross-site top-level GET to
+			 * ?wpcharitable_gateway_connect_completion=stripe_connect&state=<attacker state>
+			 * is enough to make a logged-in administrator's browser redeem an authorisation
+			 * the attacker started against their own Stripe account - which would save the
+			 * attacker's secret key, publishable key and webhook signing secret as this
+			 * site's own, routing every later donation to them and handing them the secret
+			 * needed to forge webhooks back. Reported by Patchstack against 1.8.15.1.
+			 *
+			 * The state was already being minted in
+			 * Charitable_Gateway_Stripe_AM::get_stripe_connect_url(); it was simply never
+			 * stored, so there was nothing here to compare against. It is now recorded per
+			 * user, matched with hash_equals() and consumed on use.
+			 *
+			 * This is the same shape as the PayPal Commerce onboarding token in
+			 * charitable-paypal-commerce-hooks.php, whose comment describes this exact
+			 * attack. Note disconnect_gateways() in this class already verified a nonce while
+			 * connect did not.
+			 *
+			 * A nonce is not used instead: the state has to survive a round trip out to
+			 * wpcharitable.com and Stripe and back, and it is the value the relay keys the
+			 * credentials on, so the stored-state comparison is the check that fits the flow.
+			 * The minted format is deliberately left alone - the relay redeems against it and
+			 * that contract cannot be tested from here.
+			 */
+			$charitable_connect_state = sanitize_text_field( wp_unslash( $_GET['state'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This IS the request's own verification.
+
+			if ( ! $this->connect_state_exists( 'stripe', $charitable_connect_state ) ) {
+				$this->stripe_connect_failed(
+					__( 'This Stripe connection request could not be verified, so no credentials were saved. This can happen if the connection was started more than two hours ago, was already completed once, or was not started from this site.', 'charitable' )
+				);
+				return; // wp_die() above already exits; this is here because wp_die_handler is filterable.
 			}
 
 			if ( isset( $_SERVER['HTTP_HOST'], $_SERVER['REQUEST_URI'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Server variables for URL construction
@@ -809,6 +999,33 @@ if ( ! class_exists( 'Charitable_Gateways' ) ) :
 			/** @var string $body */
 			$body = json_decode( $body, true );
 
+			/*
+			 * Check the payload's shape before indexing it. json_decode() returns null on
+			 * malformed JSON and the relay is not guaranteed to answer with the expected
+			 * envelope, so $body['data'] could be a warning on a non-array in PHP 7 and a
+			 * fatal in PHP 8 - on a path that writes payment credentials.
+			 */
+			if ( ! is_array( $body ) || ! isset( $body['data'] ) || ! is_array( $body['data'] ) ) {
+				$this->stripe_connect_failed(
+					__( 'Stripe returned an unexpected response, so no credentials were saved.', 'charitable' )
+				);
+				return; // wp_die() above already exits; this is here because wp_die_handler is filterable.
+			}
+
+			/*
+			 * Consume the state here, not at the verification above. The relay call in
+			 * between can time out or answer with something unusable, and burning the state
+			 * before it returns meant any such hiccup forced the administrator to repeat the
+			 * entire Stripe authorisation: a reload of the completion URL would be refused as
+			 * unverifiable. Consuming once a usable payload is in hand keeps the single-use
+			 * guarantee for the write while leaving a failed attempt retryable.
+			 *
+			 * Residual, accepted: two completions for the same state racing each other can
+			 * both pass the check above and both save. They are redeeming the same
+			 * authorisation from the same relay, so they write identical credentials.
+			 */
+			$this->consume_connect_state( 'stripe', $charitable_connect_state );
+
 			/** @var array<array<string>> $body */
 			$account_data = $body['data'];
 
@@ -855,6 +1072,32 @@ if ( ! class_exists( 'Charitable_Gateways' ) ) :
 			// Unable to redirect, bail.
 			if ( headers_sent() ) {
 				return;
+			}
+
+			/*
+			 * Only redeem a state this site actually minted.
+			 *
+			 * This is the Square twin of the Stripe Connect CSRF Patchstack reported against
+			 * 1.8.15.1, in the same class and on the same 'init' priority. Patchstack did not
+			 * mention it; it was found auditing the Stripe fix. current_user_can() is an
+			 * authorisation check, not a CSRF one, so one cross-site top-level GET to
+			 * ?wpcharitable_gateway_refresh_token_completion=square_connect&state=<attacker
+			 * state> made a logged-in administrator's browser redeem the attacker's Square
+			 * authorisation, and save_account_information_square() wrote the attacker's
+			 * tokens in as the site's own.
+			 *
+			 * Narrower than the Stripe one only because Square is not active on a fresh
+			 * install - class-charitable-install.php removes it from active_gateways - so it
+			 * needs a site that deliberately enabled Square. Identical impact on those.
+			 */
+			$charitable_square_state = sanitize_text_field( wp_unslash( $_GET['state'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This IS the request's own verification.
+
+			if ( ! $this->connect_state_exists( 'square', $charitable_square_state ) ) {
+				$this->stripe_connect_failed(
+					__( 'This Square connection request could not be verified, so no credentials were saved. This can happen if the connection was started more than two hours ago, was already completed once, or was not started from this site.', 'charitable' ),
+					'gateways_square'
+				);
+				return; // wp_die() above already exits; this is here because wp_die_handler is filterable.
 			}
 
 			if ( charitable_is_debug( 'square' ) ) {
@@ -920,6 +1163,22 @@ if ( ! class_exists( 'Charitable_Gateways' ) ) :
 			$body = wp_remote_retrieve_body( $response );
 
 			$body = json_decode( $body, true );
+
+			/*
+			 * Check the payload's shape before indexing it, same as the Stripe path. On a
+			 * malformed or unexpected relay body this was a warning on PHP 7 and a fatal on
+			 * PHP 8, on the path that writes payment credentials.
+			 */
+			if ( ! is_array( $body ) || ! isset( $body['data'] ) || ! is_array( $body['data'] ) ) {
+				$this->stripe_connect_failed(
+					__( 'Square returned an unexpected response, so no credentials were saved.', 'charitable' ),
+					'gateways_square'
+				);
+				return; // wp_die() above already exits; this is here because wp_die_handler is filterable.
+			}
+
+			// Consumed here rather than at the check above, so a relay hiccup stays retryable.
+			$this->consume_connect_state( 'square', $charitable_square_state );
 
 			$account_data = $body['data'];
 

@@ -522,19 +522,38 @@ if ( ! class_exists( 'Charitable_Import_Items' ) ) :
 		}
 
 		/**
-		 * Locate the user id of someone using this email
+		 * Locate the donor id for an email address, creating the donor record if it
+		 * does not already exist.
 		 *
 		 * @since 1.0.0
+		 * @version 1.8.15.2 Return the new donor_id rather than the affected row
+		 *                   count, match and insert on the same sanitized address,
+		 *                   and refuse to create a record with no usable email.
 		 *
 		 * @param  array $donor_data The donor data.
 		 *
-		 * @return string|bool JSON contents string if successful, false otherwise.
+		 * @return int The donor id, or 0 when one could not be found or created.
 		 */
 		public function get_donor_id( $donor_data ) {
 
 			global $wpdb;
 
-			$email = ! empty( $donor_data['email'] ) ? $donor_data['email'] : '';
+			if ( ! is_array( $donor_data ) ) {
+				return 0;
+			}
+
+			/**
+			 * The donor data is unserialized from imported post meta, so 'email' can
+			 * arrive as an array, or not at all. sanitize_email() reaches strlen(),
+			 * which is a TypeError on PHP 8 for anything but a string, so the type is
+			 * checked before the value is cleaned.
+			 */
+			$raw_email = ! empty( $donor_data['email'] ) && is_string( $donor_data['email'] ) ? $donor_data['email'] : '';
+			$email     = sanitize_email( $raw_email );
+
+			if ( '' === $email ) {
+				return 0;
+			}
 
 			// update custom table.
 			$table = $wpdb->prefix . 'charitable_donors';
@@ -542,24 +561,52 @@ if ( ! class_exists( 'Charitable_Import_Items' ) ) :
 			// try finding if they still exist first.
 			$donor_id = $wpdb->get_var( $wpdb->prepare( "SELECT donor_id FROM {$table} WHERE email = %s", $email ) ); // phpcs:ignore
 
-			// if not, create it in the table.
-			if ( $donor_id === null ) {
-
-				$donor_id = $wpdb->insert( // phpcs:ignore
-					$table,
-					array(
-						'donor_id'    => $donor_id,
-						'user_id'     => $this->get_creator_id( $donor_data, true ),
-						'email'       => ! empty( $donor_data['email'] ) ? $donor_data['email'] : '',
-						'first_name'  => ! empty( $donor_data['first_name'] ) ? $donor_data['first_name'] : '',
-						'last_name'   => ! empty( $donor_data['last_name'] ) ? $donor_data['last_name'] : '',
-						'date_joined' => ! empty( $donor_data['date_joined'] ) ? $donor_data['date_joined'] : '',
-					)
-				);
-
+			/**
+			 * Earlier versions of this importer stored the address exactly as the
+			 * export gave it, so a row written then can hold a value that
+			 * sanitize_email() rewrites. Without this second lookup, re-importing such
+			 * an export would create a second donor record for somebody who is already
+			 * in the table.
+			 */
+			if ( is_null( $donor_id ) && $raw_email !== $email ) {
+				$donor_id = $wpdb->get_var( $wpdb->prepare( "SELECT donor_id FROM {$table} WHERE email = %s", $raw_email ) ); // phpcs:ignore
 			}
 
-			return $donor_id;
+			if ( ! is_null( $donor_id ) ) {
+				return (int) $donor_id;
+			}
+
+			// Do not create a donor record we will never be able to match again.
+			if ( ! is_email( $email ) ) {
+				return 0;
+			}
+
+			/**
+			 * The row is created with the sanitized address and the WordPress user
+			 * lookup is handed the same value, so the donor record and the user it is
+			 * linked to cannot disagree about who this is.
+			 */
+			$creator_data          = $donor_data;
+			$creator_data['email'] = $email;
+
+			// if not, create it in the table.
+			$inserted = $wpdb->insert( // phpcs:ignore
+				$table,
+				array(
+					'user_id'     => $this->get_creator_id( $creator_data, true ),
+					'email'       => $email,
+					'first_name'  => ! empty( $donor_data['first_name'] ) ? $donor_data['first_name'] : '',
+					'last_name'   => ! empty( $donor_data['last_name'] ) ? $donor_data['last_name'] : '',
+					'date_joined' => ! empty( $donor_data['date_joined'] ) ? $donor_data['date_joined'] : current_time( 'mysql' ),
+				)
+			);
+
+			/**
+			 * $wpdb->insert() returns the number of affected rows, not the new primary
+			 * key. Returning it directly linked every imported donation for a
+			 * previously unseen donor to donor_id 1.
+			 */
+			return $inserted ? (int) $wpdb->insert_id : 0;
 		}
 
 		/**

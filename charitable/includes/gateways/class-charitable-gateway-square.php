@@ -1345,10 +1345,21 @@ if ( ! class_exists( 'Charitable_Gateway_Square' ) ) :
 			// Get the scopes for the needed permissions.
 			$scopes = Charitable_Square_Connect::get_instance()->get_scopes();
 
+			$state = str_pad( wp_rand( wp_rand(), PHP_INT_MAX ), 100, wp_rand(), STR_PAD_BOTH );
+
+			/*
+			 * Record the state so refresh_square_token() can tell it apart from one an
+			 * attacker minted. Same reasoning, and the same bug, as the Stripe Connect flow:
+			 * the state was generated here and never stored, so the completion handler had
+			 * nothing to compare the returned value against and accepted any state at all.
+			 * The minted format is unchanged on purpose; the relay redeems against it.
+			 */
+			charitable_get_helper( 'gateways' )->remember_connect_state( 'square', $state );
+
 			return add_query_arg(
 				array(
 					'live_mode'         => $mode === 'live' ? 1 : 0,
-					'state'             => str_pad( wp_rand( wp_rand(), PHP_INT_MAX ), 100, wp_rand(), STR_PAD_BOTH ),
+					'state'             => $state,
 					'customer_site_url' => rawurlencode( $redirect_url ),
 					'admin_email'       => get_bloginfo( 'admin_email' ),
 					'permissions'       => implode( '+', $scopes ),
