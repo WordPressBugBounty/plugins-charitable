@@ -1,3 +1,18 @@
+# 1.8.15.3
+
+* IMPROVED: System Info now reports which class runs each gateway, Stripe Connect status, license state and whether the Stripe platform fee applies.
+* IMPROVED: An admin notice now appears while PayPal's "Disable IPN Verification" setting is enabled, and the setting explains what turning it on costs.
+* FIX: Security: a new account is linked to earlier donations only after its email address is confirmed, and cannot overwrite the details held on that donor record.
+* FIX: Security: changing the password or email address on the donor profile form now requires the current password, and a changed address is treated as unconfirmed.
+* FIX: Security: donor detail requests return only donor profile fields, and neither the campaign nor the donation export includes a password reset token.
+* FIX: Security: PayPal donations are now always created in the site's own currency.
+* FIX: An unpaid Stripe Checkout session no longer marks a donation as Paid, and a refunded, cancelled or failed donation is no longer returned to Pending by a repeated notification.
+* FIX: Square payments are now matched only to that donor's own pending Square donations, the webhook Signature Key no longer disappears after it is saved, and the webhook setup links now open the documentation.
+* FIX: Campaigns that do not allow custom donations now refuse donation amounts that are not one of their suggested amounts.
+* FIX: Donation amounts are now validated more strictly, including on sites that use a comma as the decimal separator.
+* FIX: Cancelling a donation that has since been deleted no longer causes an error.
+* FIX: With Stripe's "Multiple fields" card format, Name on Card and the card number now run the full width of the form, with expiry and CVC below.
+
 # 1.8.15.2
 * FIX: Security: completing a Square connection, on either of the two Square connect screens, now requires a request this site started, matching the Stripe Connect fix in this release.
 * FIX: Security: completing a Stripe Connect setup now requires a request this site started, so a link from elsewhere can no longer connect someone else's Stripe account and redirect donations to it.

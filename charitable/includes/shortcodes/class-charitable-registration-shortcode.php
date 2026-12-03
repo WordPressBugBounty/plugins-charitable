@@ -50,6 +50,24 @@ if ( ! class_exists( 'Charitable_Registration_Shortcode' ) ) :
 				return ob_get_clean();
 			}
 
+			/* Do not render a form that save_registration() will refuse. */
+			if ( ! charitable_is_registration_open() ) {
+				ob_get_clean();
+
+				/**
+				 * Filter the message shown in place of the registration form when
+				 * registration is closed on the site.
+				 *
+				 * @since 1.8.15.3
+				 *
+				 * @param string $message The message.
+				 */
+				return apply_filters(
+					'charitable_registration_closed_message',
+					'<p class="charitable-registration-closed">' . esc_html__( 'Registration is not currently open on this site.', 'charitable' ) . '</p>'
+				);
+			}
+
 			$args['form'] = new Charitable_Registration_Form( $args );
 
 			charitable_template( 'shortcodes/registration.php', $args );

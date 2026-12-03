@@ -16,7 +16,7 @@
  * @copyright Copyright (c) 2026, WP Charitable LLC
  * @license   http://opensource.org/licenses/gpl-2.0.php GNU Public License
  * @since     1.8.13
- * @version   1.8.13
+ * @version   1.8.15.3
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -63,4 +63,42 @@ add_filter( 'rest_request_after_callbacks', array( Charitable_Abilities::get_ins
  * `shutdown`.
  */
 add_action( 'wp_after_execute_ability', array( 'Charitable_Abilities_Usage', 'record_success' ), 10, 1 );
-add_action( 'shutdown', array( 'Charitable_Abilities_Usage', 'flush' ) );
+
+/**
+ * Flush the ability usage counters, if there is anything to flush.
+ *
+ * A function rather than `array( 'Charitable_Abilities_Usage', 'flush' )`, and
+ * the indirection is the whole point of it.
+ *
+ * `shutdown` fires on EVERY request, including the one that performs a plugin
+ * upgrade. By the time it fires there, WordPress has already deleted this
+ * plugin's directory to make room for the new copy, so a bare class-string
+ * callback has nothing left to resolve: the autoloader finds no file,
+ * `call_user_func()` throws `Error: Class "Charitable_Abilities_Usage" not
+ * found`, and that fatal kills the rest of the upgrade request - which is how
+ * an interrupted upgrade ends up leaving a half-written plugin directory
+ * behind. A function declared in this file is already in memory and cannot be
+ * deleted out from under the hook. This file is required unconditionally from
+ * Charitable::load_dependencies(), so it is always there.
+ *
+ * The no-autoload `class_exists()` is not a weaker form of the same check, it
+ * is an exact one. `flush()` returns immediately unless one of the
+ * `record_*()` methods set its `$touched` flag, and all four of those are
+ * methods ON this class, so there is no way to have anything to flush without
+ * the class already being loaded. Declining to autoload it also stops a 17 KB
+ * file being parsed on every request that never touched an ability, which is
+ * very nearly all of them.
+ *
+ * @since 1.8.15.3
+ *
+ * @return void
+ */
+function charitable_flush_abilities_usage() {
+	if ( ! class_exists( 'Charitable_Abilities_Usage', false ) ) {
+		return;
+	}
+
+	Charitable_Abilities_Usage::flush();
+}
+
+add_action( 'shutdown', 'charitable_flush_abilities_usage' );

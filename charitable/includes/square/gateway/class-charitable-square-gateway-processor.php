@@ -203,6 +203,22 @@ if ( ! class_exists( 'Charitable_Square_Gateway_Processor' ) ) :
 				// phpcs:enable
 			}
 
+			/*
+			 * An empty customer ID has nothing to match on and must never reach
+			 * the lookups below: the donor query would match any donor row that
+			 * happens to hold an empty meta value, and the donation query would
+			 * then compare an unsigned BIGINT column against '', which MySQL
+			 * coerces to 0 outside strict mode. Callers log and continue on an
+			 * absent customer_id, so the guard belongs here too.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! is_string( $customer_id ) || '' === trim( $customer_id ) ) {
+				return false;
+			}
+
+			$customer_id = trim( $customer_id );
+
 			// the customer id is stored in donormeta table, either square_customer_id_test or square_customer_id_live depending on the test mode.
 			$key = charitable_get_option( 'test_mode' ) ? 'square_customer_id_test' : 'square_customer_id_live';
 
@@ -236,11 +252,60 @@ if ( ! class_exists( 'Charitable_Square_Gateway_Processor' ) ) :
 				// phpcs:enable
 			}
 
-			// now via the campaign_donations table find the latest donation for this donor id.
+			// No donor holds this Square customer ID, so there is nothing to bind
+			// the payment to. Returning here also keeps a NULL donor ID out of the
+			// donation query below, where it would be cast to 0.
+			if ( empty( $donor_id ) ) {
+				return false;
+			}
+
+			/*
+			 * Now, via the campaign_donations table, find the latest donation for
+			 * this donor id that is actually awaiting an order ID.
+			 *
+			 * Unconstrained, "the donor's most recent donation" can be a donation
+			 * taken through an entirely different gateway, or one already refunded,
+			 * cancelled or failed, and the incoming Square payment would be bound to
+			 * it. Each clause below closes one of those.
+			 *
+			 * The NOT EXISTS clause is the load-bearing one, and narrowing to
+			 * pending alone was not enough. The caller only guards the transaction
+			 * ID itself -- `if ( ! $donation->get_gateway_transaction_id() )` -- and
+			 * then runs the whole payment status switch on whatever this returned.
+			 * So a donation already bound to its own Square order could still be
+			 * flipped to failed by a `canceled` or `voided` payment.updated for an
+			 * unrelated order belonging to the same Square customer. Returning only
+			 * a donation that holds no order ID makes that impossible: the one
+			 * donation this can resolve to is one the handler is about to bind for
+			 * the first time, which is exactly what the fallback is documented to be
+			 * for and nothing else.
+			 *
+			 * 'square' is the gateway ID used by the standalone Charitable Square
+			 * addon, which is the only code that ever wrote the donor meta read
+			 * above, and is also what bundled Square writes for renewal donations it
+			 * creates; 'square_core' is the bundled integration added in 1.8.12.
+			 *
+			 * @since 1.8.15.3
+			 */
 			$sql = $wpdb->prepare(
 				"SELECT cd.donation_id
 				FROM {$wpdb->prefix}charitable_campaign_donations cd
-				WHERE cd.donor_id = %s
+				INNER JOIN {$wpdb->posts} p
+					ON p.ID = cd.donation_id
+					AND p.post_type = 'donation'
+				INNER JOIN {$wpdb->postmeta} pm
+					ON pm.post_id = cd.donation_id
+					AND pm.meta_key = 'donation_gateway'
+				WHERE cd.donor_id = %d
+				AND pm.meta_value IN ( 'square', 'square_core' )
+				AND p.post_status = 'charitable-pending'
+				AND NOT EXISTS (
+					SELECT 1
+					FROM {$wpdb->postmeta} tx
+					WHERE tx.post_id = cd.donation_id
+					AND tx.meta_key = '_gateway_transaction_id'
+					AND tx.meta_value <> ''
+				)
 				ORDER BY cd.donation_id DESC
 				LIMIT 1",
 				$donor_id

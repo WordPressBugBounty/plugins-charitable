@@ -115,6 +115,44 @@ function charitable_get_user_core_keys() {
 }
 
 /**
+ * Check whether new user registration is open on this site.
+ *
+ * Charitable registers users with wp_insert_user(), which does not consult the site's
+ * `users_can_register` setting the way WordPress' own registration screen does. Anything
+ * that creates an account from a public form has to check this explicitly.
+ *
+ * @since  1.8.15.3
+ *
+ * @return boolean
+ */
+function charitable_is_registration_open() {
+	$open = (bool) get_option( 'users_can_register' );
+
+	/*
+	 * A site that has pointed the Registration Page setting at a static page has set up its
+	 * own registration flow, which never depended on the WordPress setting, and WordPress
+	 * leaves users_can_register off by default. Treat that as intent to register donors, so
+	 * this check does not silently empty a page the site owner deliberately built.
+	 *
+	 * This only re-opens account creation. It does not re-open the disclosure: an account
+	 * made this way still cannot claim a guest donor record or read its donations until the
+	 * address is verified.
+	 */
+	if ( ! $open && 'wp' !== charitable_get_option( 'registration_page', 'wp' ) ) {
+		$open = true;
+	}
+
+	/**
+	 * Filter whether registration through Charitable's forms is open.
+	 *
+	 * @since 1.8.15.3
+	 *
+	 * @param boolean $open Whether registration is open.
+	 */
+	return (bool) apply_filters( 'charitable_is_registration_open', $open );
+}
+
+/**
  * Returns a list of the donor keys.
  *
  * These keys correspond to the columns in the wp_charitable_donors table.
@@ -227,4 +265,107 @@ function charitable_user_has_gravatar( $email ) {
     }
 
     return $has_gravatar;
+}
+/**
+ * Clear a user's email verification when their email address changes.
+ *
+ * `_charitable_user_verified` records that a user proved control of the address the account
+ * held at the time it was set. Two places treat that flag as proof of identity for whatever
+ * address the account currently holds: Charitable_Abstract_Donation::is_from_current_user()
+ * honours a matching address on an unlinked (guest) donor record, and
+ * Charitable_User::can_claim_donor_record() lets a verified user take ownership of one.
+ *
+ * Carrying the flag across a change of address therefore lets somebody verify their own
+ * address once, repoint the account at a guest donor's address, and read that donor's
+ * donations along with the name, postal address and phone number stored against them.
+ *
+ * This hangs off `profile_update` rather than Charitable's own save path on purpose.
+ * wp_users.user_email is writable from several places that never touch Charitable code --
+ * the REST users controller, wp-admin's profile screen, WP-CLI -- and the REST route is
+ * reachable by any logged-in user for their own account, because map_meta_cap() resolves
+ * 'edit_user' on yourself to no required capability at all. WordPress's own confirmation
+ * email is hooked to `personal_options_update`, which REST never fires, so there is no
+ * confirmation step on that route either. `profile_update` fires from wp_update_user() on
+ * every one of those paths, so it is the only guard that holds.
+ *
+ * Clearing the flag costs the user one more confirmation click and nothing else.
+ *
+ * @since  1.8.15.3
+ *
+ * @param  int          $user_id       The user being updated.
+ * @param  WP_User|null $old_user_data The user's data before the update.
+ * @return void
+ */
+function charitable_clear_email_verification_on_email_change( $user_id, $old_user_data = null ) {
+	if ( ! is_object( $old_user_data ) || ! isset( $old_user_data->user_email ) ) {
+		return;
+	}
+
+	$user = get_userdata( $user_id );
+
+	if ( ! $user ) {
+		return;
+	}
+
+	/*
+	 * Compared after the write, since wp_update_user() rewrites the row being checked.
+	 *
+	 * The old address must be unslashed first. Core slashes it before firing this hook
+	 * (wp-includes/user.php: "Slash current user email to compare it later with slashed
+	 * new user email"), while get_userdata() returns the unslashed stored value. Comparing
+	 * the two directly never matched for any address containing an apostrophe -- which
+	 * sanitize_email() preserves -- so every wp_update_user() call cleared the verification
+	 * flag for those donors, costing them their donation history and their ability to claim
+	 * a donor record, repeatedly.
+	 */
+	if ( 0 === strcasecmp( (string) wp_unslash( $old_user_data->user_email ), (string) $user->user_email ) ) {
+		return;
+	}
+
+	/*
+	 * Written directly rather than through Charitable_User::mark_as_verified(), which was
+	 * only ever designed for the verifying direction: its `if ( ! $verified ) { return; }`
+	 * guard tests update_user_meta()'s return value, and that is a meta_id when the key is
+	 * absent and true when flipping 1 to 0, so an un-verification falls through into the
+	 * code that claims a donor record by email -- the opposite of the intent here.
+	 */
+	update_user_meta( $user_id, '_charitable_user_verified', 0 );
+}
+
+add_action( 'profile_update', 'charitable_clear_email_verification_on_email_change', 10, 2 );
+
+/**
+ * Return the donor fields charitable_ajax_get_donor_data() is permitted to read.
+ *
+ * Kept separate so the allowlist can be asserted on its own. get_donor_meta() falls through
+ * to Charitable_User::__get(), which hands any key it does not map to WP_User::__get() and
+ * so returns that column of wp_users -- password hash and password-reset token included.
+ * The endpoint must therefore name the fields it will serve rather than accept them.
+ *
+ * @since  1.8.15.3
+ *
+ * @return string[]
+ */
+function charitable_get_ajax_donor_data_allowed_fields() {
+	// The (array) cast guards against a third-party 'charitable_donor_mapped_keys' filter
+	// returning a non-array, which would make array_keys() a TypeError on PHP 8 -- a fatal
+	// on an AJAX path.
+	$allowed_fields = array_unique(
+		array_merge(
+			array_keys( (array) charitable_get_user_mapped_keys() ),
+			array( 'first_name', 'last_name', 'donor_id' )
+		)
+	);
+
+	/**
+	 * Filter the donor fields this endpoint is allowed to return.
+	 *
+	 * Anything added here is readable by every user holding 'edit_donations'. Never add a
+	 * wp_users column: 'user_pass', 'user_activation_key' and 'user_login' all resolve.
+	 *
+	 * @since 1.8.15.3
+	 *
+	 * @param string[] $allowed_fields Field names that may be read.
+	 */
+	return (array) apply_filters( 'charitable_ajax_donor_data_allowed_fields', $allowed_fields );
 }

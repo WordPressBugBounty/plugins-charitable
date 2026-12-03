@@ -1389,34 +1389,37 @@ h3.charitable-header {
 }
 #charitable-gateway-fields-stripe.charitable-cc-fields-multiple {
   display: grid;
-  grid-template-columns: 75% 25%;
-  grid-template-rows: auto auto; /* This creates the equivalent of a 2x2 grid */
-  gap: 10px; /* Optional: Sets the gap between grid items */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
 }
-#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > div.charitable_stripe_multiple_field:nth-child(even) input,
-#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > div:first-child input {
-  font-family: sans-serif !important;
-  font-size: 16px !important;
-  padding: 10px 10px !important;
-  min-height: 15px !important;
-  font-weight: 500 !important;
+#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > * {
+  grid-column: 1/-1;
 }
-#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > div.charitable_stripe_multiple_field:nth-child(odd) { /* Target every even div (2nd, 4th, 6th, etc.) */ }
-#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > div > div,
-#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > div input {
-  width: auto !important;
+#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > .charitable_stripe_multiple_field + .charitable_stripe_multiple_field {
+  grid-column: auto;
+}
+#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > #charitable_field_cc_name input,
+#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > .charitable_stripe_multiple_field > div {
+  width: 100% !important;
+  box-sizing: border-box;
   border-width: 0.078rem !important;
   border-style: solid !important;
   border-radius: 0.25rem !important;
   padding: 10px 10px !important;
   background-color: #fff !important;
   color: #4d4d4d !important;
-  font-size: 1rem !important;
   font-family: inherit !important;
   font-weight: 500 !important;
   line-height: 1.2 !important;
   min-height: 15px;
   font-size: 16px !important;
+}
+#charitable-gateway-fields-stripe.charitable-cc-fields-multiple > #charitable_field_cc_name input {
+  font-family: sans-serif !important;
+  font-size: 16px !important;
+  padding: 10px 10px !important;
+  min-height: 15px !important;
+  font-weight: 500 !important;
 }
 
 #google-pay-button {

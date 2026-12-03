@@ -855,7 +855,21 @@ if ( ! class_exists( 'Charitable_Abstract_Donation' ) ) :
 				return $donor->ID == $user->ID;
 			}
 
-			return $donor->get_email() == $user->user_email;
+			/*
+			 * The donor record is not linked to a WordPress user, so the only thing tying it
+			 * to the current user is the email address. Treating a matching address as proof
+			 * of identity would let anyone who registers an account using a guest donor's
+			 * email address read that donor's donations, so require that the address has
+			 * actually been verified before honouring the match.
+			 *
+			 * Charitable_User::mark_as_verified() links the donor record to the user once the
+			 * address is confirmed, after which the $donor->ID comparison above applies.
+			 */
+			if ( $donor->get_email() != $user->user_email ) {
+				return false;
+			}
+
+			return (bool) charitable_get_user( $user->ID )->is_verified();
 		}
 
 		/**

@@ -179,7 +179,7 @@ if ( ! class_exists( 'Charitable_Field_Donate_Amount' ) ) :
 						?>
 					<li class="charitable-<?php echo esc_attr( $preview_or_template_css ); ?>-donation-amount suggested-donation-amount <?php echo esc_attr( $selected_css ); ?>">
 						<label>
-							<input type="radio" name="donation_amount" value="<?php echo esc_attr( $suggested_donation['amount'] ); ?>" <?php echo esc_attr( $checked_attribute ); ?>>
+							<input type="radio" name="donation_amount" value="<?php echo esc_attr( $currency_helper->sanitize_database_amount( $suggested_donation['amount'] ) ); ?>" <?php echo esc_attr( $checked_attribute ); ?>>
 							<span class="amount"><?php echo esc_html( $currency_helper->get_monetary_amount( $suggested_donation['amount'] ) ); ?></span>
 							<?php
 							/*

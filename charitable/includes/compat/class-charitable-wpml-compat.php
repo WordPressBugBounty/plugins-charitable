@@ -401,7 +401,9 @@ if ( ! class_exists( 'Charitable_WPML_Compat' ) ) :
 		/**
 		 * Get the donation receipt page URL.
 		 *
-		 * @since  1.6.44
+		 * @since   1.6.44
+		 * @version 1.8.15.3 Bail to $default when WPML can't resolve a receipt page URL,
+		 *                   so add_query_arg() never falls back to the AJAX request URI.
 		 *
 		 * @param  string $default The endpoint's URL.
 		 * @param  array  $args    Mixed set of arguments.
@@ -409,6 +411,19 @@ if ( ! class_exists( 'Charitable_WPML_Compat' ) ) :
 		 */
 		public function get_donation_receipt_page_url( $default, $args ) {
 			$wpml_url = $this->get_wpml_page_url( 'donation_receipt_page', $default, $args );
+
+			/*
+			 * If WPML can't resolve a translated receipt page (e.g. the selected
+			 * static page has no published translation in the active language),
+			 * get_wpml_page_url() returns an empty string. Appending donation_id to
+			 * an empty base makes add_query_arg() fall back to $_SERVER['REQUEST_URI']
+			 * (admin-ajax.php during the AJAX donation submit), producing a broken
+			 * post-donation redirect to admin-ajax that renders "0". Bail to the
+			 * default endpoint URL in that case.
+			 */
+			if ( empty( $wpml_url ) ) {
+				return $default;
+			}
 
 			if ( $wpml_url !== $default ) {
 				$donation_id = isset( $args['donation_id'] ) ? $args['donation_id'] : get_the_ID();

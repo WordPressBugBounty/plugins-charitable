@@ -84,6 +84,70 @@ if ( ! class_exists( 'Charitable_Gateway_Paypal' ) ) :
 		}
 
 		/**
+		 * Warn in the admin while IPN verification is switched off.
+		 *
+		 * With "Disable IPN Verification" enabled, nothing establishes that an incoming IPN
+		 * came from PayPal at all. The remaining checks -- donation key, business email,
+		 * currency and amount -- compare the notification against values the donor already
+		 * knows, because the donation key is posted to PayPal in the donor's own browser as
+		 * the `invoice` field and the receiving email address is in the same form. A donor
+		 * can therefore mark their own donation Paid without paying for it.
+		 *
+		 * The setting is off by default, but its own help text invites switching it on when
+		 * donations are not being marked Paid, so sites do end up running this way without
+		 * appreciating what it costs. The setting is left working -- some sites genuinely
+		 * depend on it -- and this notice makes the trade-off visible instead.
+		 *
+		 * Registered against an *instance* rather than the class name on purpose.
+		 * charitable_filter_admin_notices() strips every admin_notices callback on a
+		 * Charitable screen unless the callback's object class, lowercased, contains
+		 * "charitable", or the callback id does -- and that comparison is case sensitive, so
+		 * a static callback registered as 'Charitable_Gateway_Paypal::...' is thrown away by
+		 * its own capital C. An instance callback matches on the class name instead, which is
+		 * how the Square webhook health-check notice survives. Registering this statically
+		 * showed the notice on stock WordPress screens and hid it on every Charitable screen,
+		 * including the PayPal settings screen it points at.
+		 *
+		 * @since  1.8.15.3
+		 *
+		 * @return void
+		 */
+		public function ipn_verification_disabled_notice() {
+			if ( ! current_user_can( 'manage_charitable_settings' ) ) {
+				return;
+			}
+
+			if ( ! $this->get_value( 'disable_ipn_verification' ) ) {
+				return;
+			}
+
+			/* Only warn sites where PayPal Standard is actually switched on. */
+			$gateways = charitable_get_helper( 'gateways' );
+
+			if ( ! $gateways || ! $gateways->is_active_gateway( 'paypal' ) ) {
+				return;
+			}
+
+			$notice = sprintf(
+				wp_kses(
+					/* translators: %s: URL to the PayPal settings screen */
+					__( '<strong>Charitable is not verifying PayPal IPN messages.</strong> While "Disable IPN Verification" is enabled, Charitable cannot confirm that a payment notification genuinely came from PayPal, and a donation can be marked as Paid without any payment being received. Turn this off in the <a href="%s">PayPal settings</a> unless you are certain you need it.', 'charitable' ),
+					array(
+						'a'      => array( 'href' => array() ),
+						'strong' => array(),
+					)
+				),
+				esc_url( admin_url( 'admin.php?page=charitable-settings&tab=gateways&group=gateways_paypal' ) )
+			);
+
+			?>
+			<div class="notice charitable-notice notice-error">
+				<p><?php echo wp_kses_post( $notice ); ?></p>
+			</div>
+			<?php
+		}
+
+		/**
 		 * Register gateway settings.
 		 *
 		 * @since  1.0.0
@@ -125,7 +189,7 @@ if ( ! class_exists( 'Charitable_Gateway_Paypal' ) ) :
 					'title'    => __( 'Disable IPN Verification', 'charitable' ),
 					'priority' => 10,
 					'default'  => 0,
-					'help'     => __( 'If you are having problems with donations not getting marked as Paid, disabling IPN verification might fix the problem. However, it is important to be aware that this is a <strong>less secure</strong> method for verifying donations.', 'charitable' ),
+					'help'     => __( 'If you are having problems with donations not getting marked as Paid, disabling IPN verification might fix the problem. <strong>Only enable this as a last resort.</strong> With it enabled, Charitable cannot confirm that a payment notification genuinely came from PayPal, so a donation can be marked as Paid without any payment being received. Prefer fixing the cause: check that your PayPal email address matches the account receiving donations, and that your site is reachable from PayPal.', 'charitable' ),
 				),
 				'api'                      => array(
 					'type'     => 'heading',

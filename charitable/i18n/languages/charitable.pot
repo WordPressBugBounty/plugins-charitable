@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Charitable 1.8.15\n"
+"Project-Id-Version: Charitable 1.8.15.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/charitable\n"
 "Last-Translator: Charitable Team\n"
 "Language-Team: Charitable Team\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-03T15:33:22+00:00\n"
+"POT-Creation-Date: 2026-11-30T19:17:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: charitable\n"
@@ -5585,17 +5585,17 @@ msgstr ""
 msgid "Given Later"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-abstract-donation.php:902
+#: includes/abstracts/abstract-class-charitable-abstract-donation.php:916
 msgid "$donation_id is no longer required as get_donation_log() is used in object context. Use $donation->log()->get_meta_log() instead."
 msgstr ""
 
 #. translators: %$1s: old status; %$2s: new status.
-#: includes/abstracts/abstract-class-charitable-abstract-donation.php:972
+#: includes/abstracts/abstract-class-charitable-abstract-donation.php:986
 #, php-format
 msgid "Donation status updated from %1$s to %2$s."
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-abstract-donation.php:1031
+#: includes/abstracts/abstract-class-charitable-abstract-donation.php:1045
 msgid "$donation_id is no longer required as update_donation_log() is used in object context. Use $donation->update_donation_log($message)"
 msgstr ""
 
@@ -5646,43 +5646,43 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:397
+#: includes/abstracts/abstract-class-charitable-email.php:398
 msgid "Preview email"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:408
+#: includes/abstracts/abstract-class-charitable-email.php:409
 msgid "Reply To Donor"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:409
+#: includes/abstracts/abstract-class-charitable-email.php:410
 msgid "If active the recipient will be able to thank the donor by replying to the email."
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:451
+#: includes/abstracts/abstract-class-charitable-email.php:452
 msgid "Recipients"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:452
+#: includes/abstracts/abstract-class-charitable-email.php:453
 msgid "A comma-separated list of email address that will receive this email."
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:566
+#: includes/abstracts/abstract-class-charitable-email.php:567
 msgid "A `resend` method has not been defined for this class."
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:585
+#: includes/abstracts/abstract-class-charitable-email.php:586
 msgid "A `can_be_resent` method has not been defined for this class."
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:759
+#: includes/abstracts/abstract-class-charitable-email.php:760
 msgid "You cannot send this email without a donation!"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:779
+#: includes/abstracts/abstract-class-charitable-email.php:780
 msgid "You cannot send this email without a campaign!"
 msgstr ""
 
-#: includes/abstracts/abstract-class-charitable-email.php:885
+#: includes/abstracts/abstract-class-charitable-email.php:886
 msgid "The following options are available with the <code>[charitable_email]</code> shortcode:"
 msgstr ""
 
@@ -5720,7 +5720,7 @@ msgid "There were problems with your form submission. The following required fie
 msgstr ""
 
 #: includes/abstracts/abstract-class-charitable-form.php:509
-#: includes/ajax/charitable-ajax-functions.php:105
+#: includes/ajax/charitable-ajax-functions.php:256
 msgid "No file was uploaded."
 msgstr ""
 
@@ -5780,7 +5780,7 @@ msgstr ""
 #: includes/admin/dashboard/class-charitable-dashboard.php:6630
 #: includes/admin/dashboard/class-charitable-dashboard.php:7169
 #: includes/admin/dashboard/class-charitable-dashboard.php:7199
-#: includes/admin/donations/class-charitable-donation-list-table.php:1185
+#: includes/admin/donations/class-charitable-donation-list-table.php:1227
 #: includes/admin/plugins/class-charitable-admin-plugins-third-party.php:711
 msgid "Activate"
 msgstr ""
@@ -6059,7 +6059,7 @@ msgstr ""
 #: includes/admin/campaigns/class-charitable-campaign-list-table.php:793
 #: includes/admin/dashboard/class-charitable-dashboard.php:6692
 #: includes/admin/dashboard/class-charitable-dashboard.php:7205
-#: includes/admin/donations/class-charitable-donation-list-table.php:1176
+#: includes/admin/donations/class-charitable-donation-list-table.php:1218
 #: includes/admin/views/tools/snippets.php:131
 msgid "Installed"
 msgstr ""
@@ -6201,7 +6201,7 @@ msgid "View Campaign Page"
 msgstr ""
 
 #: includes/admin/campaign-builder/campaign-congrats-wizard/popup.php:38
-#: includes/admin/onboarding/class-charitable-setup.php:2025
+#: includes/admin/onboarding/class-charitable-setup.php:2098
 msgid "Congratulations!"
 msgstr ""
 
@@ -6299,9 +6299,9 @@ msgstr ""
 
 #: includes/admin/campaign-builder/class-builder-fields.php:179
 #: includes/admin/dashboard/class-charitable-dashboard.php:5860
-#: includes/admin/settings/class-charitable-settings.php:1062
-#: includes/admin/settings/class-charitable-settings.php:1063
-#: includes/admin/settings/class-charitable-settings.php:1065
+#: includes/admin/settings/class-charitable-settings.php:1075
+#: includes/admin/settings/class-charitable-settings.php:1076
+#: includes/admin/settings/class-charitable-settings.php:1078
 #: includes/admin/views/about/tabs/lite-vs-pro.php:70
 msgid "Donor Comments"
 msgstr ""
@@ -6837,8 +6837,8 @@ msgstr ""
 #. translators: 1: Template ID
 #: includes/admin/campaign-builder/class-charitable-campaign-builder.php:791
 #: includes/admin/campaign-builder/class-charitable-campaign-builder.php:798
-#: includes/admin/campaign-builder/panels/class-design.php:1298
-#: includes/admin/campaign-builder/panels/class-design.php:1312
+#: includes/admin/campaign-builder/panels/class-design.php:1310
+#: includes/admin/campaign-builder/panels/class-design.php:1324
 #: includes/admin/campaign-builder/templates/class-templates.php:3992
 #: includes/admin/campaign-builder/templates/class-templates.php:4006
 msgid "configure tab settings"
@@ -7019,7 +7019,7 @@ msgstr ""
 #: includes/admin/dashboard/class-charitable-dashboard.php:4491
 #: includes/admin/dashboard/class-charitable-dashboard.php:5958
 #: includes/admin/dashboard/class-charitable-dashboard.php:7796
-#: includes/admin/donations/class-charitable-donation-list-table.php:1051
+#: includes/admin/donations/class-charitable-donation-list-table.php:1093
 #: includes/admin/plugins/class-charitable-admin-plugins-third-party.php:624
 #: includes/admin/splash/class-charitable-admin-splash.php:278
 #: includes/admin/splash/class-charitable-admin-splash.php:364
@@ -8318,13 +8318,13 @@ msgid "Edit Area"
 msgstr ""
 
 #. translators: 1: Template ID
-#: includes/admin/campaign-builder/panels/class-design.php:1298
+#: includes/admin/campaign-builder/panels/class-design.php:1310
 #: includes/admin/campaign-builder/templates/class-templates.php:3992
 msgid "This tab is empty. Drag a block from the left into this area or "
 msgstr ""
 
 #. translators: 1: Template ID
-#: includes/admin/campaign-builder/panels/class-design.php:1312
+#: includes/admin/campaign-builder/panels/class-design.php:1324
 #: includes/admin/campaign-builder/templates/class-templates.php:4006
 msgid "There are no tabs yet for this template. You can "
 msgstr ""
@@ -8342,13 +8342,13 @@ msgstr ""
 
 #: includes/admin/campaign-builder/panels/class-marketing.php:52
 #: includes/admin/settings/class-charitable-settings.php:112
-#: includes/admin/settings/class-charitable-settings.php:1102
-#: includes/admin/settings/class-charitable-settings.php:1110
-#: includes/admin/settings/class-charitable-settings.php:1111
-#: includes/admin/settings/class-charitable-settings.php:1117
-#: includes/admin/settings/class-charitable-settings.php:1118
+#: includes/admin/settings/class-charitable-settings.php:1115
+#: includes/admin/settings/class-charitable-settings.php:1123
 #: includes/admin/settings/class-charitable-settings.php:1124
-#: includes/admin/settings/class-charitable-settings.php:1125
+#: includes/admin/settings/class-charitable-settings.php:1130
+#: includes/admin/settings/class-charitable-settings.php:1131
+#: includes/admin/settings/class-charitable-settings.php:1137
+#: includes/admin/settings/class-charitable-settings.php:1138
 msgid "Marketing"
 msgstr ""
 
@@ -8577,7 +8577,7 @@ msgstr ""
 #: includes/admin/campaign-builder/panels/marketing/class-marketing-mailster.php:154
 #: includes/admin/dashboard/class-charitable-dashboard.php:2027
 #: includes/admin/dashboard/class-charitable-dashboard.php:2058
-#: includes/forms/class-charitable-donation-form.php:1514
+#: includes/forms/class-charitable-donation-form.php:1759
 msgid "View Settings"
 msgstr ""
 
@@ -8962,8 +8962,8 @@ msgstr ""
 #: includes/admin/dashboard/class-charitable-dashboard.php:2785
 #: includes/admin/dashboard/class-charitable-dashboard.php:6240
 #: includes/admin/dashboard/class-charitable-dashboard.php:6760
-#: includes/admin/donations/class-charitable-donation-list-table.php:1021
-#: includes/admin/donations/class-charitable-donation-list-table.php:1023
+#: includes/admin/donations/class-charitable-donation-list-table.php:1063
+#: includes/admin/donations/class-charitable-donation-list-table.php:1065
 #: includes/admin/tools/class-charitable-tools-ai-mcp.php:460
 #: includes/admin/views/about/tabs/lite-vs-pro.php:64
 #: includes/admin/views/checklist/checklist.php:517
@@ -9256,7 +9256,7 @@ msgid "Creator"
 msgstr ""
 
 #: includes/admin/campaigns/class-charitable-campaign-list-table.php:106
-#: includes/admin/donations/class-charitable-donation-list-table.php:958
+#: includes/admin/donations/class-charitable-donation-list-table.php:1000
 #: includes/admin/reports/class-charitable-reports-download.php:458
 #: includes/admin/reports/class-charitable-reports-download.php:854
 #: includes/admin/reports/class-charitable-reports.php:3821
@@ -9268,7 +9268,7 @@ msgstr ""
 #: includes/admin/views/reports/overview.php:599
 #: includes/admin/views/reports/overview.php:612
 #: includes/data/class-charitable-post-types.php:303
-#: includes/gateways/class-charitable-gateway-paypal.php:113
+#: includes/gateways/class-charitable-gateway-paypal.php:177
 #: templates/print/overview.php:174
 #: templates/print/overview.php:304
 #: _legacy_src/blocks/campaign-stats/stats.js:45
@@ -9414,7 +9414,7 @@ msgid "Did you know you can import %s campaigns, donations, and donors right int
 msgstr ""
 
 #: includes/admin/campaigns/class-charitable-campaign-list-table.php:640
-#: includes/admin/donations/class-charitable-donation-list-table.php:1011
+#: includes/admin/donations/class-charitable-donation-list-table.php:1053
 msgid "Import Tools"
 msgstr ""
 
@@ -9432,7 +9432,7 @@ msgstr ""
 
 #: includes/admin/campaigns/class-charitable-campaign-list-table.php:652
 #: includes/admin/class-charitable-admin-getting-started.php:453
-#: includes/admin/donations/class-charitable-donation-list-table.php:1023
+#: includes/admin/donations/class-charitable-donation-list-table.php:1065
 #: includes/admin/settings/class-charitable-settings.php:153
 #: includes/admin/views/checklist/checklist.php:586
 msgid "PRO"
@@ -9443,7 +9443,7 @@ msgid "Charitable Ambassadors transforms your website into a peer-to-peer fundra
 msgstr ""
 
 #: includes/admin/campaigns/class-charitable-campaign-list-table.php:688
-#: includes/admin/donations/class-charitable-donation-list-table.php:1059
+#: includes/admin/donations/class-charitable-donation-list-table.php:1101
 msgid "Additional Resources"
 msgstr ""
 
@@ -9476,7 +9476,7 @@ msgstr ""
 #: includes/admin/dashboard/class-charitable-dashboard.php:1547
 #: includes/admin/dashboard/class-charitable-dashboard.php:6226
 #: includes/admin/dashboard/class-charitable-dashboard.php:8501
-#: includes/admin/donations/class-charitable-donation-list-table.php:1166
+#: includes/admin/donations/class-charitable-donation-list-table.php:1208
 #: includes/admin/views/automation/automation.php:139
 #: includes/admin/views/backups/backups.php:139
 #: includes/admin/views/privacy-compliance/privacy-compliance.php:170
@@ -9488,7 +9488,7 @@ msgstr ""
 
 #: includes/admin/campaigns/class-charitable-campaign-list-table.php:820
 #: includes/admin/dashboard/class-charitable-dashboard.php:7163
-#: includes/admin/donations/class-charitable-donation-list-table.php:1193
+#: includes/admin/donations/class-charitable-donation-list-table.php:1235
 msgid "Install & Activate"
 msgstr ""
 
@@ -9926,9 +9926,9 @@ msgstr ""
 
 #: includes/admin/charitable-core-admin-functions.php:1870
 #: includes/admin/dashboard/class-charitable-dashboard.php:6243
-#: includes/admin/settings/class-charitable-settings.php:1048
-#: includes/admin/settings/class-charitable-settings.php:1049
-#: includes/admin/settings/class-charitable-settings.php:1051
+#: includes/admin/settings/class-charitable-settings.php:1061
+#: includes/admin/settings/class-charitable-settings.php:1062
+#: includes/admin/settings/class-charitable-settings.php:1064
 #: includes/admin/views/about/tabs/lite-vs-pro.php:71
 msgid "Donor Dashboard"
 msgstr ""
@@ -10057,7 +10057,7 @@ msgstr ""
 #: includes/admin/class-charitable-about.php:405
 #: includes/admin/settings/class-charitable-general-settings.php:155
 #: includes/admin/settings/class-charitable-privacy-settings.php:107
-#: includes/admin/tools/class-charitable-tools-system-info.php:439
+#: includes/admin/tools/class-charitable-tools-system-info.php:505
 msgid "None"
 msgstr ""
 
@@ -10258,7 +10258,7 @@ msgid "Hi"
 msgstr ""
 
 #: includes/admin/class-charitable-admin-getting-started.php:217
-#: includes/admin/donations/class-charitable-donation-list-table.php:964
+#: includes/admin/donations/class-charitable-donation-list-table.php:1006
 #: includes/admin/notifications/class-charitable-eventdriven.php:568
 msgid "Welcome to Charitable!"
 msgstr ""
@@ -10509,9 +10509,32 @@ msgid "Paul Lawley-Jones"
 msgstr ""
 
 #. translators: %s: settings URL
-#: includes/admin/class-charitable-admin-notices.php:539
+#: includes/admin/class-charitable-admin-notices.php:540
 #, php-format
 msgid "<strong>PayPal Commerce: Action Required.</strong> Donations are currently blocked because your Account Type has not been set. <a href=\"%s\">Choose Nonprofit or Business</a> on the PayPal Commerce settings page to resume accepting donations."
+msgstr ""
+
+#: includes/admin/class-charitable-admin-notices.php:610
+#: includes/public/class-charitable-public.php:402
+msgid "Test"
+msgstr ""
+
+#: includes/admin/class-charitable-admin-notices.php:610
+#: includes/admin/dashboard/class-charitable-dashboard.php:2208
+#: includes/public/class-charitable-public.php:402
+msgid "Live"
+msgstr ""
+
+#. translators: %1$s: Test or Live. %2$s: settings URL.
+#: includes/admin/class-charitable-admin-notices.php:616
+#, php-format
+msgid "<strong>Stripe: Action Required.</strong> Your %1$s Publishable Key field contains a secret key. Donations are blocked until a publishable key (it begins with pk_) is saved there. <a href=\"%2$s\">Correct the key on the Stripe settings page</a>, then roll that secret key in your Stripe dashboard, because it was printed on your donation pages while it was stored in this field."
+msgstr ""
+
+#. translators: %1$s: Test or Live. %2$s: settings URL.
+#: includes/admin/class-charitable-admin-notices.php:623
+#, php-format
+msgid "<strong>Stripe: Action Required.</strong> Your %1$s Publishable Key does not look like a publishable key (it should begin with pk_), so Stripe cannot load and donations are blocked. <a href=\"%2$s\">Check the key on the Stripe settings page</a>."
 msgstr ""
 
 #: includes/admin/class-charitable-admin-pages.php:180
@@ -10824,7 +10847,7 @@ msgstr ""
 
 #: includes/admin/customizer/class-charitable-customizer.php:148
 #: includes/admin/settings/class-charitable-privacy-settings.php:165
-#: includes/admin/tools/class-charitable-tools-system-info.php:485
+#: includes/admin/tools/class-charitable-tools-system-info.php:551
 #: includes/privacy/charitable-privacy-functions.php:49
 #: includes/privacy/charitable-privacy-functions.php:52
 #: includes/privacy/charitable-privacy-functions.php:149
@@ -10850,9 +10873,9 @@ msgstr ""
 
 #: includes/admin/customizer/class-charitable-customizer.php:177
 #: includes/admin/settings/class-charitable-privacy-settings.php:151
-#: includes/admin/tools/class-charitable-tools-system-info.php:472
+#: includes/admin/tools/class-charitable-tools-system-info.php:538
 #: includes/data/class-charitable-donors-db.php:268
-#: includes/forms/class-charitable-donation-form.php:1150
+#: includes/forms/class-charitable-donation-form.php:1386
 #: includes/forms/class-charitable-profile-form.php:355
 #: includes/forms/class-charitable-registration-form.php:173
 #: includes/privacy/charitable-privacy-functions.php:70
@@ -10878,7 +10901,7 @@ msgstr ""
 
 #: includes/admin/customizer/class-charitable-customizer.php:208
 #: includes/admin/settings/class-charitable-privacy-settings.php:183
-#: includes/admin/tools/class-charitable-tools-system-info.php:498
+#: includes/admin/tools/class-charitable-tools-system-info.php:564
 #: includes/privacy/charitable-privacy-functions.php:31
 #: includes/privacy/charitable-privacy-functions.php:121
 msgid "I have read and agree to the website [terms]."
@@ -11508,10 +11531,6 @@ msgstr ""
 msgid "Gateways"
 msgstr ""
 
-#: includes/admin/dashboard/class-charitable-dashboard.php:2208
-msgid "Live"
-msgstr ""
-
 #: includes/admin/dashboard/class-charitable-dashboard.php:2209
 msgid "Not live"
 msgstr ""
@@ -11593,7 +11612,7 @@ msgstr ""
 
 #: includes/admin/dashboard/class-charitable-dashboard.php:2847
 #: includes/admin/settings/class-charitable-settings.php:160
-#: includes/admin/settings/class-charitable-settings.php:1223
+#: includes/admin/settings/class-charitable-settings.php:1236
 #: includes/admin/splash/class-charitable-admin-splash.php:639
 #: includes/admin/views/reports/overview.php:1414
 msgid "Google Analytics"
@@ -11945,7 +11964,7 @@ msgstr ""
 
 #: includes/admin/dashboard/class-charitable-dashboard.php:5872
 #: includes/admin/reports/charitable-reports-v3.php:343
-#: includes/admin/settings/class-charitable-settings.php:1019
+#: includes/admin/settings/class-charitable-settings.php:1032
 #: includes/admin/tools/class-charitable-tools-ai-mcp.php:1545
 #: includes/admin/tools/class-charitable-tools-ai-mcp.php:1546
 #: includes/admin/views/donors/donors.php:88
@@ -12004,9 +12023,9 @@ msgstr ""
 #: includes/admin/dashboard/class-charitable-dashboard.php:6081
 #: includes/admin/dashboard/class-charitable-dashboard.php:6122
 #: includes/admin/dashboard/class-charitable-dashboard.php:6168
-#: includes/admin/tools/class-charitable-tools-system-info.php:826
-#: includes/admin/tools/class-charitable-tools-system-info.php:1149
-#: includes/admin/tools/class-charitable-tools-system-info.php:1433
+#: includes/admin/tools/class-charitable-tools-system-info.php:892
+#: includes/admin/tools/class-charitable-tools-system-info.php:1235
+#: includes/admin/tools/class-charitable-tools-system-info.php:1519
 msgid "Security check failed"
 msgstr ""
 
@@ -12330,8 +12349,8 @@ msgstr ""
 #: includes/admin/views/metaboxes/donation/donation-form.php:28
 #: includes/admin/views/metaboxes/donation/donation-overview.php:52
 #: includes/data/class-charitable-post-types.php:304
-#: includes/gateways/class-charitable-gateway-paypal.php:1009
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:730
+#: includes/gateways/class-charitable-gateway-paypal.php:1093
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:745
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:1205
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:1369
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:4155
@@ -12533,61 +12552,61 @@ msgid_plural "%s donations restored from the Trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:959
+#: includes/admin/donations/class-charitable-donation-list-table.php:1001
 msgid "+ Add Manual Donation"
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:966
+#: includes/admin/donations/class-charitable-donation-list-table.php:1008
 msgid "Start accepting online donations by setting up payment processing for your campaigns."
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:968
+#: includes/admin/donations/class-charitable-donation-list-table.php:1010
 msgid "Set Up Payment Processing"
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:974
+#: includes/admin/donations/class-charitable-donation-list-table.php:1016
 msgid "Already Have Donations Elsewhere?"
 msgstr ""
 
 #. translators: 1: bolded "GiveWP", 2: number of donations.
-#: includes/admin/donations/class-charitable-donation-list-table.php:986
+#: includes/admin/donations/class-charitable-donation-list-table.php:1028
 #, php-format
 msgid "We detected %1$s with %2$s donations installed on your site. Use our import tool to import them into Charitable."
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:997
+#: includes/admin/donations/class-charitable-donation-list-table.php:1039
 #: includes/admin/settings/class-charitable-tools-settings.php:176
 msgid "Import GiveWP Donations"
 msgstr ""
 
 #. translators: %s: bolded "GiveWP".
-#: includes/admin/donations/class-charitable-donation-list-table.php:1004
+#: includes/admin/donations/class-charitable-donation-list-table.php:1046
 #, php-format
 msgid "Did you know you can import %s donations, campaigns, and donors right into Charitable?"
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:1013
+#: includes/admin/donations/class-charitable-donation-list-table.php:1055
 msgid "Import your existing donations from your old fundraising platform to get started quickly with Charitable."
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:1014
+#: includes/admin/donations/class-charitable-donation-list-table.php:1056
 #: includes/admin/settings/class-charitable-tools-settings.php:125
 msgid "Import Donations"
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:1026
+#: includes/admin/donations/class-charitable-donation-list-table.php:1068
 msgid "Increase donor lifetime value by allowing supporters to set up recurring monthly donations."
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:1061
+#: includes/admin/donations/class-charitable-donation-list-table.php:1103
 msgid "Setting Up Payment Gateways"
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:1062
+#: includes/admin/donations/class-charitable-donation-list-table.php:1104
 msgid "Import Donations from GiveWP"
 msgstr ""
 
-#: includes/admin/donations/class-charitable-donation-list-table.php:1063
+#: includes/admin/donations/class-charitable-donation-list-table.php:1105
 msgid "Donation Reports & Analytics"
 msgstr ""
 
@@ -12798,11 +12817,11 @@ msgstr ""
 
 #: includes/admin/import-items/class-charitable-givewp-importer.php:576
 #: includes/admin/import-items/class-charitable-givewp-importer.php:617
-#: includes/gateways/class-charitable-gateways.php:1715
-#: includes/gateways/class-charitable-gateways.php:1761
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1530
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1785
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2188
+#: includes/gateways/class-charitable-gateways.php:1982
+#: includes/gateways/class-charitable-gateways.php:2028
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1545
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1800
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2203
 #: includes/stripe/admin/class-charitable-stripe-admin.php:761
 #: includes/stripe/admin/class-charitable-stripe-admin.php:951
 msgid "You do not have permission to perform this action."
@@ -12851,39 +12870,39 @@ msgstr ""
 msgid "%d donations imported."
 msgstr ""
 
-#: includes/admin/import-items/class-charitable-import-items.php:591
-#: includes/admin/import-items/class-charitable-import-items.php:711
+#: includes/admin/import-items/class-charitable-import-items.php:638
+#: includes/admin/import-items/class-charitable-import-items.php:758
 msgid "Sorry, but the import file must be in CSV format."
 msgstr ""
 
-#: includes/admin/import-items/class-charitable-import-items.php:598
-#: includes/admin/import-items/class-charitable-import-items.php:605
-#: includes/admin/import-items/class-charitable-import-items.php:718
-#: includes/admin/import-items/class-charitable-import-items.php:725
+#: includes/admin/import-items/class-charitable-import-items.php:645
+#: includes/admin/import-items/class-charitable-import-items.php:652
+#: includes/admin/import-items/class-charitable-import-items.php:765
+#: includes/admin/import-items/class-charitable-import-items.php:772
 msgid "Sorry, there was an error reading the uploaded file. Please try again."
 msgstr ""
 
-#: includes/admin/import-items/class-charitable-import-items.php:613
-#: includes/admin/import-items/class-charitable-import-items.php:733
+#: includes/admin/import-items/class-charitable-import-items.php:660
+#: includes/admin/import-items/class-charitable-import-items.php:780
 msgid "The CSV file appears to be empty or malformed."
 msgstr ""
 
-#: includes/admin/import-items/class-charitable-import-items.php:659
+#: includes/admin/import-items/class-charitable-import-items.php:706
 msgid "Imported from GiveWP CSV."
 msgstr ""
 
 #. translators: %1$d: number of donations imported. %2$d: number of rows skipped.
-#: includes/admin/import-items/class-charitable-import-items.php:679
+#: includes/admin/import-items/class-charitable-import-items.php:726
 #, php-format
 msgid "%1$d donations imported from GiveWP CSV. %2$d rows skipped."
 msgstr ""
 
-#: includes/admin/import-items/class-charitable-import-items.php:779
+#: includes/admin/import-items/class-charitable-import-items.php:826
 msgid "Imported from GiveButter CSV."
 msgstr ""
 
 #. translators: %1$d: number of donations imported. %2$d: number of rows skipped.
-#: includes/admin/import-items/class-charitable-import-items.php:813
+#: includes/admin/import-items/class-charitable-import-items.php:860
 #, php-format
 msgid "%1$d donations imported from GiveButter CSV. %2$d rows skipped."
 msgstr ""
@@ -13192,92 +13211,105 @@ msgstr ""
 msgid "Finish the Checklist."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:591
-#: includes/admin/onboarding/class-charitable-setup.php:592
+#: includes/admin/onboarding/class-charitable-setup.php:530
+#: includes/admin/onboarding/class-charitable-setup.php:1769
+msgid "You do not have permission to change these settings."
+msgstr ""
+
+#: includes/admin/onboarding/class-charitable-setup.php:606
+#: includes/admin/onboarding/class-charitable-setup.php:607
 msgid "Setup Charitable"
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2015
+#: includes/admin/onboarding/class-charitable-setup.php:853
+msgid "You do not have permission to activate plugins on this site."
+msgstr ""
+
+#: includes/admin/onboarding/class-charitable-setup.php:923
+msgid "You do not have permission to install plugins on this site."
+msgstr ""
+
+#: includes/admin/onboarding/class-charitable-setup.php:2088
 msgid "Starting..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2016
+#: includes/admin/onboarding/class-charitable-setup.php:2089
 msgid "Setting Up General Settings..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2017
+#: includes/admin/onboarding/class-charitable-setup.php:2090
 msgid "Updating Plugins..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2018
+#: includes/admin/onboarding/class-charitable-setup.php:2091
 msgid "Installing Plugins..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2019
+#: includes/admin/onboarding/class-charitable-setup.php:2092
 msgid "Activating Plugins..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2020
-#: includes/admin/onboarding/class-charitable-setup.php:2021
+#: includes/admin/onboarding/class-charitable-setup.php:2093
+#: includes/admin/onboarding/class-charitable-setup.php:2094
 msgid "Setting Up Features..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2022
+#: includes/admin/onboarding/class-charitable-setup.php:2095
 msgid "Setting Up Your First Campaign..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2023
+#: includes/admin/onboarding/class-charitable-setup.php:2096
 msgid "Setting Up Payment Methods..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2024
+#: includes/admin/onboarding/class-charitable-setup.php:2097
 msgid "Almost done!"
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2029
+#: includes/admin/onboarding/class-charitable-setup.php:2102
 msgid "Updating country, currency, and related settings for you."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2030
+#: includes/admin/onboarding/class-charitable-setup.php:2103
 msgid "Checking plugins..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2033
-#: includes/admin/onboarding/class-charitable-setup.php:2034
+#: includes/admin/onboarding/class-charitable-setup.php:2106
+#: includes/admin/onboarding/class-charitable-setup.php:2107
 msgid "Checking license and site information..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2035
+#: includes/admin/onboarding/class-charitable-setup.php:2108
 msgid "Creating draft..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2036
+#: includes/admin/onboarding/class-charitable-setup.php:2109
 msgid "Checking payment methods..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2037
+#: includes/admin/onboarding/class-charitable-setup.php:2110
 msgid "Finishing things..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2038
+#: includes/admin/onboarding/class-charitable-setup.php:2111
 msgid "Stripe offers a seamless and secure payment experience for both you and your donors."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2039
+#: includes/admin/onboarding/class-charitable-setup.php:2112
 msgid "Your Charitable install has been setup and is ready for you."
 msgstr ""
 
 #. translators: %1$s: List of requested features
-#: includes/admin/onboarding/class-charitable-setup.php:2053
+#: includes/admin/onboarding/class-charitable-setup.php:2126
 #, php-format
 msgid "In order to install and activate some of the features you requested %1$s you need to activate your PRO license after setup is complete."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2054
+#: includes/admin/onboarding/class-charitable-setup.php:2127
 msgid "Activating license and installing addons..."
 msgstr ""
 
-#: includes/admin/onboarding/class-charitable-setup.php:2059
+#: includes/admin/onboarding/class-charitable-setup.php:2132
 msgid "Skip setting up Stripe"
 msgstr ""
 
@@ -14341,11 +14373,11 @@ msgstr ""
 
 #: includes/admin/security/modules/captcha/class-charitable-captcha.php:47
 #: includes/admin/settings/class-charitable-settings.php:124
-#: includes/admin/settings/class-charitable-settings.php:1279
-#: includes/admin/settings/class-charitable-settings.php:1287
-#: includes/admin/settings/class-charitable-settings.php:1288
-#: includes/admin/settings/class-charitable-settings.php:1294
-#: includes/admin/settings/class-charitable-settings.php:1295
+#: includes/admin/settings/class-charitable-settings.php:1292
+#: includes/admin/settings/class-charitable-settings.php:1300
+#: includes/admin/settings/class-charitable-settings.php:1301
+#: includes/admin/settings/class-charitable-settings.php:1307
+#: includes/admin/settings/class-charitable-settings.php:1308
 #: includes/logger/class-charitable-log.php:110
 msgid "Security"
 msgstr ""
@@ -14832,57 +14864,57 @@ msgid "Prevent personal data from being erased for donations made within a certa
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:108
-#: includes/admin/tools/class-charitable-tools-system-info.php:440
+#: includes/admin/tools/class-charitable-tools-system-info.php:506
 msgid "One year"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:109
-#: includes/admin/tools/class-charitable-tools-system-info.php:441
+#: includes/admin/tools/class-charitable-tools-system-info.php:507
 msgid "Two years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:110
-#: includes/admin/tools/class-charitable-tools-system-info.php:442
+#: includes/admin/tools/class-charitable-tools-system-info.php:508
 msgid "Three years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:111
-#: includes/admin/tools/class-charitable-tools-system-info.php:443
+#: includes/admin/tools/class-charitable-tools-system-info.php:509
 msgid "Four years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:112
-#: includes/admin/tools/class-charitable-tools-system-info.php:444
+#: includes/admin/tools/class-charitable-tools-system-info.php:510
 msgid "Five years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:113
-#: includes/admin/tools/class-charitable-tools-system-info.php:445
+#: includes/admin/tools/class-charitable-tools-system-info.php:511
 msgid "Six years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:114
-#: includes/admin/tools/class-charitable-tools-system-info.php:446
+#: includes/admin/tools/class-charitable-tools-system-info.php:512
 msgid "Seven years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:115
-#: includes/admin/tools/class-charitable-tools-system-info.php:447
+#: includes/admin/tools/class-charitable-tools-system-info.php:513
 msgid "Eight years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:116
-#: includes/admin/tools/class-charitable-tools-system-info.php:448
+#: includes/admin/tools/class-charitable-tools-system-info.php:514
 msgid "Nine years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:117
-#: includes/admin/tools/class-charitable-tools-system-info.php:449
+#: includes/admin/tools/class-charitable-tools-system-info.php:515
 msgid "Ten years"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-privacy-settings.php:118
-#: includes/admin/tools/class-charitable-tools-system-info.php:450
+#: includes/admin/tools/class-charitable-tools-system-info.php:516
 msgid "Forever"
 msgstr ""
 
@@ -14955,7 +14987,7 @@ msgid "Newsletters"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-settings.php:159
-#: includes/admin/settings/class-charitable-settings.php:1158
+#: includes/admin/settings/class-charitable-settings.php:1171
 msgid "Conversion Tracking"
 msgstr ""
 
@@ -14970,12 +15002,12 @@ msgid "Some active payment gateways might have reset their connections due to an
 msgstr ""
 
 #: includes/admin/settings/class-charitable-settings.php:406
-#: includes/forms/class-charitable-donation-form.php:1561
+#: includes/forms/class-charitable-donation-form.php:1806
 msgid "test"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-settings.php:406
-#: includes/forms/class-charitable-donation-form.php:1561
+#: includes/forms/class-charitable-donation-form.php:1806
 msgid "live"
 msgstr ""
 
@@ -14985,322 +15017,322 @@ msgstr ""
 msgid "Square payment gateway is enabled but not connected in %s mode. Please connect your Square account to continue processing payments."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:545
+#: includes/admin/settings/class-charitable-settings.php:558
 msgid "Settings saved"
 msgstr ""
 
 #. translators: %s: Documentation URL
-#: includes/admin/settings/class-charitable-settings.php:1011
+#: includes/admin/settings/class-charitable-settings.php:1024
 #, php-format
 msgid "Please add your license and upgrade to Charitable Pro for more advanced security features. Please %s on how to download Charitable Pro."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1012
+#: includes/admin/settings/class-charitable-settings.php:1025
 #: includes/admin/views/donors/donors.php:101
 msgid "see our documentation"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1039
+#: includes/admin/settings/class-charitable-settings.php:1052
 msgid "New Donor Features"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1040
+#: includes/admin/settings/class-charitable-settings.php:1053
 msgid "Give donors the power to manage their contributions to your organization with a new donor dashboard. Encourage donors to spread the word about your organization by offering rewards for successful referrals. And give donors the ability to post comments to campaigns when they donate."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1041
+#: includes/admin/settings/class-charitable-settings.php:1054
 msgid "All of this is possible with the Charitable Pro plugin."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1055
-#: includes/admin/settings/class-charitable-settings.php:1056
-#: includes/admin/settings/class-charitable-settings.php:1058
+#: includes/admin/settings/class-charitable-settings.php:1068
+#: includes/admin/settings/class-charitable-settings.php:1069
+#: includes/admin/settings/class-charitable-settings.php:1071
 msgid "Donor Referrals"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1071
+#: includes/admin/settings/class-charitable-settings.php:1084
 msgid "Give donors the power to manage their contributions to your organization."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1073
+#: includes/admin/settings/class-charitable-settings.php:1086
 msgid "Increased Donor Engagement"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1074
+#: includes/admin/settings/class-charitable-settings.php:1087
 msgid "Customizable Dashboard"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1075
+#: includes/admin/settings/class-charitable-settings.php:1088
 msgid "Donation History"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1076
+#: includes/admin/settings/class-charitable-settings.php:1089
 msgid "View Campaigns"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1077
+#: includes/admin/settings/class-charitable-settings.php:1090
 msgid "View Comments"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1078
+#: includes/admin/settings/class-charitable-settings.php:1091
 #: includes/admin/views/donors/donors.php:72
 msgid "Download Donation Receipts"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1079
+#: includes/admin/settings/class-charitable-settings.php:1092
 msgid "Tracking Personalized Notifications"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1080
+#: includes/admin/settings/class-charitable-settings.php:1093
 msgid "Donor Profile Management"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1081
+#: includes/admin/settings/class-charitable-settings.php:1094
 msgid "See Each Donor's Referrals"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1082
+#: includes/admin/settings/class-charitable-settings.php:1095
 msgid "Track Referral Success Rates"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1083
+#: includes/admin/settings/class-charitable-settings.php:1096
 msgid "Customizable Referral Rewards"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1084
+#: includes/admin/settings/class-charitable-settings.php:1097
 msgid "Easy Promotion of Campaigns"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1103
+#: includes/admin/settings/class-charitable-settings.php:1116
 msgid "Turn one-time donors into ongoing supporters with your newsletter list. This feature allows you to connect to your email marketing account and automatically add donors to your email newsletter list. You can integrate your campaigns seamlessly with MailChimp, Campaign Monitor, MailerLite, ActiveCampaign, Mailster and MailPoet, allowing you to enable one or more providers."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1113
+#: includes/admin/settings/class-charitable-settings.php:1126
 msgid "Choose a default list"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1120
+#: includes/admin/settings/class-charitable-settings.php:1133
 msgid "Sync lists"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1127
+#: includes/admin/settings/class-charitable-settings.php:1140
 msgid "Donation form options"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1133
+#: includes/admin/settings/class-charitable-settings.php:1146
 msgid "Turn one-time donors into ongoing supporters."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1135
+#: includes/admin/settings/class-charitable-settings.php:1148
 msgid "Easy Integration"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1136
+#: includes/admin/settings/class-charitable-settings.php:1149
 msgid "Built-in contact consent options"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1137
+#: includes/admin/settings/class-charitable-settings.php:1150
 msgid "Automatically add donors to your email list"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1138
+#: includes/admin/settings/class-charitable-settings.php:1151
 msgid "Organize donors with tags"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1139
+#: includes/admin/settings/class-charitable-settings.php:1152
 msgid "Send email series to keep donors engaged"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1140
+#: includes/admin/settings/class-charitable-settings.php:1153
 msgid "Enable multiple email services"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1159
+#: includes/admin/settings/class-charitable-settings.php:1172
 msgid "Send Charitable donation events into Meta Pixel, TikTok Pixel, and Google Tag Manager. Native, code-free conversion tracking that ties every completed donation to the ad campaigns and audiences that drove it."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1160
+#: includes/admin/settings/class-charitable-settings.php:1173
 msgid "See which ads actually produce donations, optimize spend toward real revenue, and build remarketing audiences from your highest-value supporters."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1167
+#: includes/admin/settings/class-charitable-settings.php:1180
 msgid "Introducing Conversion Tracking"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1169
+#: includes/admin/settings/class-charitable-settings.php:1182
 msgid "Watch: Introducing Conversion Tracking"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1175
+#: includes/admin/settings/class-charitable-settings.php:1188
 msgid "Conversion tracking settings"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1176
-#: includes/admin/settings/class-charitable-settings.php:1178
+#: includes/admin/settings/class-charitable-settings.php:1189
+#: includes/admin/settings/class-charitable-settings.php:1191
 msgid "Pixel + GTM settings"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1182
-#: includes/admin/settings/class-charitable-settings.php:1183
-#: includes/admin/settings/class-charitable-settings.php:1185
+#: includes/admin/settings/class-charitable-settings.php:1195
+#: includes/admin/settings/class-charitable-settings.php:1196
+#: includes/admin/settings/class-charitable-settings.php:1198
 msgid "Per-donation tracking status"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1189
-#: includes/admin/settings/class-charitable-settings.php:1190
-#: includes/admin/settings/class-charitable-settings.php:1192
+#: includes/admin/settings/class-charitable-settings.php:1202
+#: includes/admin/settings/class-charitable-settings.php:1203
+#: includes/admin/settings/class-charitable-settings.php:1205
 msgid "WP Consent API compliant"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1198
+#: includes/admin/settings/class-charitable-settings.php:1211
 msgid "Track conversions with…"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1200
+#: includes/admin/settings/class-charitable-settings.php:1213
 msgid "Meta Pixel (Facebook / Instagram)"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1201
+#: includes/admin/settings/class-charitable-settings.php:1214
 msgid "TikTok Pixel"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1202
+#: includes/admin/settings/class-charitable-settings.php:1215
 msgid "Google Tag Manager (GTM)"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1203
+#: includes/admin/settings/class-charitable-settings.php:1216
 msgid "Campaign page view tracking"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1204
+#: includes/admin/settings/class-charitable-settings.php:1217
 msgid "Donation form open tracking"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1205
+#: includes/admin/settings/class-charitable-settings.php:1218
 msgid "WP Consent API (GDPR) integration"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1224
+#: includes/admin/settings/class-charitable-settings.php:1237
 msgid "Send Charitable donation events into Google Analytics 4. Native GA4 integration fires purchase, refund, sign-up, and login events both browser-side via gtag.js and server-side via the Measurement Protocol — so every donation, including off-site gateways and webhook-confirmed completions, makes it into GA4."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1225
+#: includes/admin/settings/class-charitable-settings.php:1238
 msgid "See which campaigns and sources actually produce donations, stitch sessions across devices with hashed-email user_id, and stay EEA-compliant out of the box via Google Consent Mode v2 and the WP Consent API."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1232
+#: includes/admin/settings/class-charitable-settings.php:1245
 msgid "Google Analytics settings"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1233
-#: includes/admin/settings/class-charitable-settings.php:1235
+#: includes/admin/settings/class-charitable-settings.php:1246
+#: includes/admin/settings/class-charitable-settings.php:1248
 msgid "GA4 settings + Test Connection"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1239
+#: includes/admin/settings/class-charitable-settings.php:1252
 msgid "Per-donation GA metabox"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1240
-#: includes/admin/settings/class-charitable-settings.php:1242
+#: includes/admin/settings/class-charitable-settings.php:1253
+#: includes/admin/settings/class-charitable-settings.php:1255
 msgid "Per-donation tracking metabox"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1246
+#: includes/admin/settings/class-charitable-settings.php:1259
 msgid "Test connection success"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1247
-#: includes/admin/settings/class-charitable-settings.php:1249
+#: includes/admin/settings/class-charitable-settings.php:1260
+#: includes/admin/settings/class-charitable-settings.php:1262
 msgid "Validate your GA4 setup"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1255
+#: includes/admin/settings/class-charitable-settings.php:1268
 msgid "Track donations in GA4 with…"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1257
+#: includes/admin/settings/class-charitable-settings.php:1270
 msgid "GA4 purchase events (browser + Measurement Protocol)"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1258
+#: includes/admin/settings/class-charitable-settings.php:1271
 msgid "Server-side refund, sign_up, and login events"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1259
+#: includes/admin/settings/class-charitable-settings.php:1272
 msgid "Full UTM capture (including utm_term and utm_id)"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1260
+#: includes/admin/settings/class-charitable-settings.php:1273
 msgid "Hashed-email user_id for cross-device session stitching"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1261
+#: includes/admin/settings/class-charitable-settings.php:1274
 msgid "Google Consent Mode v2 + WP Consent API integration"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1262
+#: includes/admin/settings/class-charitable-settings.php:1275
 msgid "\"Test Connection\" button to validate your GA4 setup"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1280
+#: includes/admin/settings/class-charitable-settings.php:1293
 msgid "It is important to protect against potential misuse while maintaining donor trust. CAPTCHA integration adds an essential layer of protection against automated attacks and spam donations. Every transaction is meticulously logged with IP address documentation and timestamp verification, providing a clear audit trail and helping prevent fraudulent activities."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1290
+#: includes/admin/settings/class-charitable-settings.php:1303
 msgid "Captchas"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1297
+#: includes/admin/settings/class-charitable-settings.php:1310
 msgid "Form options"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1303
-#: includes/admin/settings/class-charitable-settings.php:1328
+#: includes/admin/settings/class-charitable-settings.php:1316
+#: includes/admin/settings/class-charitable-settings.php:1341
 msgid "Protect against potential misuse while maintaining donor trust."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1305
+#: includes/admin/settings/class-charitable-settings.php:1318
 msgid "Easy Activation"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1306
+#: includes/admin/settings/class-charitable-settings.php:1319
 msgid "Record IP Addresses"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1307
+#: includes/admin/settings/class-charitable-settings.php:1320
 msgid "Block Bad Bots"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1324
+#: includes/admin/settings/class-charitable-settings.php:1337
 msgid "Advanced Security Features"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1325
+#: includes/admin/settings/class-charitable-settings.php:1338
 msgid "Charitable Pro offers a fortified layer of safety designed for high-volume campaigns. Upgrade to unlock sophisticated spam filtering and enhanced payment protection, ensuring the highest level of trust and security for your donors."
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1330
+#: includes/admin/settings/class-charitable-settings.php:1343
 msgid "General Rate Limiting"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1331
+#: includes/admin/settings/class-charitable-settings.php:1344
 msgid "Stripe Rate Limiting"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1332
+#: includes/admin/settings/class-charitable-settings.php:1345
 msgid "IP Blacklist/Whitelist"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1333
+#: includes/admin/settings/class-charitable-settings.php:1346
 msgid "Email Pattern Blocking"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1334
+#: includes/admin/settings/class-charitable-settings.php:1347
 msgid "Minimum Donation Features"
 msgstr ""
 
-#: includes/admin/settings/class-charitable-settings.php:1335
+#: includes/admin/settings/class-charitable-settings.php:1348
 msgid "Math Field Protection"
 msgstr ""
 
@@ -15449,7 +15481,7 @@ msgid "Skipped"
 msgstr ""
 
 #: includes/admin/settings/class-charitable-tools-settings.php:307
-#: includes/gateways/class-charitable-gateway-square.php:1960
+#: includes/gateways/class-charitable-gateway-square.php:1971
 msgid "Errors"
 msgstr ""
 
@@ -16541,45 +16573,45 @@ msgstr ""
 msgid "Test Connection"
 msgstr ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:831
-#: includes/admin/tools/class-charitable-tools-system-info.php:1154
-#: includes/admin/tools/class-charitable-tools-system-info.php:1438
+#: includes/admin/tools/class-charitable-tools-system-info.php:897
+#: includes/admin/tools/class-charitable-tools-system-info.php:1240
+#: includes/admin/tools/class-charitable-tools-system-info.php:1524
 msgid "Insufficient permissions"
 msgstr ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:1181
+#: includes/admin/tools/class-charitable-tools-system-info.php:1267
 #, php-format
 msgid "Test email failed: %s"
 msgstr ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:1303
-#: includes/admin/tools/class-charitable-tools-system-info.php:1358
+#: includes/admin/tools/class-charitable-tools-system-info.php:1389
+#: includes/admin/tools/class-charitable-tools-system-info.php:1444
 msgid "Security check failed: invalid or expired nonce. Refresh the page and try again."
 msgstr ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:1311
-#: includes/admin/tools/class-charitable-tools-system-info.php:1366
+#: includes/admin/tools/class-charitable-tools-system-info.php:1397
+#: includes/admin/tools/class-charitable-tools-system-info.php:1452
 msgid "You do not have the manage_charitable_settings capability."
 msgstr ""
 
 #. translators: %d: number of deleted error logs
-#: includes/admin/tools/class-charitable-tools-system-info.php:1324
+#: includes/admin/tools/class-charitable-tools-system-info.php:1410
 #, php-format
 msgid "%d error log cleared successfully."
 msgid_plural "%d error logs cleared successfully."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:1339
+#: includes/admin/tools/class-charitable-tools-system-info.php:1425
 #, php-format
 msgid "Error clearing logs: %s"
 msgstr ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:1405
+#: includes/admin/tools/class-charitable-tools-system-info.php:1491
 msgid "Error logs exported successfully."
 msgstr ""
 
-#: includes/admin/tools/class-charitable-tools-system-info.php:1415
+#: includes/admin/tools/class-charitable-tools-system-info.php:1501
 #, php-format
 msgid "Error exporting logs: %s"
 msgstr ""
@@ -18644,19 +18676,19 @@ msgstr ""
 msgid "Note: You will be transferred to a WPCharitable.com site to complete the setup wizard."
 msgstr ""
 
-#: includes/ajax/charitable-ajax-functions.php:93
+#: includes/ajax/charitable-ajax-functions.php:244
 msgid "Please log in or create an account to upload an image."
 msgstr ""
 
-#: includes/ajax/charitable-ajax-functions.php:157
+#: includes/ajax/charitable-ajax-functions.php:308
 msgid "Sorry, that file could not be uploaded. Please choose an image and try again."
 msgstr ""
 
-#: includes/ajax/charitable-ajax-functions.php:198
+#: includes/ajax/charitable-ajax-functions.php:349
 msgid "Sorry, you are not allowed to upload this file type."
 msgstr ""
 
-#: includes/ajax/charitable-ajax-functions.php:286
+#: includes/ajax/charitable-ajax-functions.php:511
 msgid "Missing templates in request."
 msgstr ""
 
@@ -19752,7 +19784,7 @@ msgid "Thank you so much for your generous donation."
 msgstr ""
 
 #: includes/emails/class-charitable-email-donation-receipt.php:251
-#: includes/endpoints/class-charitable-donation-receipt-endpoint.php:146
+#: includes/endpoints/class-charitable-donation-receipt-endpoint.php:197
 msgid "Your Receipt"
 msgstr ""
 
@@ -20006,12 +20038,20 @@ msgstr ""
 msgid "You will shortly be redirected to the payment gateway to complete your donation."
 msgstr ""
 
-#: includes/endpoints/class-charitable-donation-receipt-endpoint.php:152
+#: includes/endpoints/class-charitable-donation-receipt-endpoint.php:203
 msgid "Silence is golden"
 msgstr ""
 
-#: includes/endpoints/class-charitable-email-preview-endpoint.php:52
+#: includes/endpoints/class-charitable-email-preview-endpoint.php:145
 msgid "Missing email_id in args for email preview endpoint URL."
+msgstr ""
+
+#: includes/endpoints/class-charitable-email-preview-endpoint.php:207
+msgid "You do not have permission to preview emails."
+msgstr ""
+
+#: includes/endpoints/class-charitable-email-preview-endpoint.php:208
+msgid "Forbidden"
 msgstr ""
 
 #: includes/endpoints/class-charitable-email-verification-endpoint.php:125
@@ -20356,7 +20396,7 @@ msgstr ""
 #: includes/forms/class-charitable-donation-form.php:713
 #: includes/forms/class-charitable-forgot-password-form.php:101
 #: includes/forms/class-charitable-profile-form.php:495
-#: includes/forms/class-charitable-registration-form.php:229
+#: includes/forms/class-charitable-registration-form.php:239
 #: includes/forms/class-charitable-reset-password-form.php:172
 msgid "Unfortunately, we were unable to verify your form submission. Please reload the page and try again."
 msgstr ""
@@ -20364,7 +20404,7 @@ msgstr ""
 #. translators: %s: email address
 #. translators: %s: submitted email address
 #: includes/forms/class-charitable-donation-form.php:755
-#: includes/forms/class-charitable-registration-form.php:246
+#: includes/forms/class-charitable-registration-form.php:256
 #, php-format
 msgid "%s is not a valid email address."
 msgstr ""
@@ -20390,65 +20430,69 @@ msgstr ""
 msgid "The maximum donation amount permitted is %s."
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1073
+#: includes/forms/class-charitable-donation-form.php:880
+msgid "Please choose one of the suggested donation amounts."
+msgstr ""
+
+#: includes/forms/class-charitable-donation-form.php:1309
 msgid "Mininum Donation"
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1116
+#: includes/forms/class-charitable-donation-form.php:1352
 msgid "The minimum donation for this campaign is "
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1191
+#: includes/forms/class-charitable-donation-form.php:1427
 msgid "Terms and Conditions"
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1420
+#: includes/forms/class-charitable-donation-form.php:1665
 msgid "There are no active payment gateways."
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1421
+#: includes/forms/class-charitable-donation-form.php:1666
 msgctxt "enable payment gateway"
 msgid "Enable one now"
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1452
+#: includes/forms/class-charitable-donation-form.php:1697
 msgid "Test mode is enabled."
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1456
+#: includes/forms/class-charitable-donation-form.php:1701
 msgid "Disable Test Mode"
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1510
+#: includes/forms/class-charitable-donation-form.php:1755
 msgid "Stripe is enabled but some keys are missing."
 msgstr ""
 
 #. translators: %s: mode (test or live)
-#: includes/forms/class-charitable-donation-form.php:1566
+#: includes/forms/class-charitable-donation-form.php:1811
 #, php-format
 msgid "Square is enabled but not connected in %s mode."
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1572
+#: includes/forms/class-charitable-donation-form.php:1817
 msgid "Connect Square Account"
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1658
-#: includes/forms/class-charitable-donation-form.php:1715
+#: includes/forms/class-charitable-donation-form.php:1903
+#: includes/forms/class-charitable-donation-form.php:1960
 msgid "PayPal Commerce is enabled but no PayPal account is connected."
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1662
-#: includes/forms/class-charitable-donation-form.php:1719
+#: includes/forms/class-charitable-donation-form.php:1907
+#: includes/forms/class-charitable-donation-form.php:1964
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:518
 msgid "Connect with PayPal"
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1724
+#: includes/forms/class-charitable-donation-form.php:1969
 msgid "Online donations are temporarily unavailable. Please check back soon."
 msgstr ""
 
-#: includes/forms/class-charitable-donation-form.php:1787
+#: includes/forms/class-charitable-donation-form.php:2032
 msgid "Your donation could not be processed. No payment gateway was selected."
 msgstr ""
 
@@ -20528,32 +20572,45 @@ msgstr ""
 msgid "New Password (again)"
 msgstr ""
 
-#: includes/forms/class-charitable-profile-form.php:537
+#: includes/forms/class-charitable-profile-form.php:555
 msgid "Your profile has been updated."
 msgstr ""
 
-#: includes/forms/class-charitable-profile-form.php:572
+#: includes/forms/class-charitable-profile-form.php:611
+msgid "Your current password is required to change your password."
+msgstr ""
+
+#: includes/forms/class-charitable-profile-form.php:617
 msgid "Current password is incorrect."
 msgstr ""
 
-#: includes/forms/class-charitable-profile-form.php:578
+#: includes/forms/class-charitable-profile-form.php:637
 msgid "New passwords did not match."
 msgstr ""
 
-#: includes/forms/class-charitable-profile-form.php:623
+#: includes/forms/class-charitable-profile-form.php:716
+msgid "Your current password is required to change your email address."
+msgstr ""
+
+#: includes/forms/class-charitable-profile-form.php:723
 msgid "This email address is already in use."
 msgstr ""
 
-#: includes/forms/class-charitable-profile-form.php:661
+#: includes/forms/class-charitable-profile-form.php:761
 msgid "charitable_user_profile_after_fields hook has been removed. Use charitable_form_after_fields instead."
 msgstr ""
 
-#: includes/forms/class-charitable-profile-form.php:691
+#: includes/forms/class-charitable-profile-form.php:791
 msgid "Your Profile Photo"
 msgstr ""
 
+#: includes/forms/class-charitable-registration-form.php:232
+#: includes/shortcodes/class-charitable-registration-shortcode.php:67
+msgid "Registration is not currently open on this site."
+msgstr ""
+
 #. translators: %s: email verification link
-#: includes/forms/class-charitable-registration-form.php:276
+#: includes/forms/class-charitable-registration-form.php:286
 #: includes/shortcodes/class-charitable-my-donations-shortcode.php:82
 #, php-format
 msgid "We have sent you an email to confirm your email address. Haven't received the email? <a href=\"%s\">Click here to send it again.</a>"
@@ -20592,248 +20649,254 @@ msgstr ""
 msgid "These are the instructions you provide to donors after they make a donation."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:98
+#. translators: %s: URL to the PayPal settings screen
+#: includes/gateways/class-charitable-gateway-paypal.php:134
+#, php-format
+msgid "<strong>Charitable is not verifying PayPal IPN messages.</strong> While \"Disable IPN Verification\" is enabled, Charitable cannot confirm that a payment notification genuinely came from PayPal, and a donation can be marked as Paid without any payment being received. Turn this off in the <a href=\"%s\">PayPal settings</a> unless you are certain you need it."
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:162
 msgid "PayPal Email Address"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:100
+#: includes/gateways/class-charitable-gateway-paypal.php:164
 msgid "Enter the email address for the PayPal account that should receive donations."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:104
+#: includes/gateways/class-charitable-gateway-paypal.php:168
 msgid "Sandbox PayPal Email Address"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:106
+#: includes/gateways/class-charitable-gateway-paypal.php:170
 msgid "Enter the email address for the Sandbox PayPal account that should receive test donations."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:110
+#: includes/gateways/class-charitable-gateway-paypal.php:174
 msgid "PayPal Transaction Type"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:114
+#: includes/gateways/class-charitable-gateway-paypal.php:178
 msgid "Standard Transaction"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:118
+#: includes/gateways/class-charitable-gateway-paypal.php:182
 msgid "PayPal offers discounted fees to registered non-profit organizations. You must create a PayPal Business account to apply."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:120
+#: includes/gateways/class-charitable-gateway-paypal.php:184
 msgid "Find out more."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:125
+#: includes/gateways/class-charitable-gateway-paypal.php:189
 msgid "Disable IPN Verification"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:128
-msgid "If you are having problems with donations not getting marked as Paid, disabling IPN verification might fix the problem. However, it is important to be aware that this is a <strong>less secure</strong> method for verifying donations."
+#: includes/gateways/class-charitable-gateway-paypal.php:192
+msgid "If you are having problems with donations not getting marked as Paid, disabling IPN verification might fix the problem. <strong>Only enable this as a last resort.</strong> With it enabled, Charitable cannot confirm that a payment notification genuinely came from PayPal, so a donation can be marked as Paid without any payment being received. Prefer fixing the cause: check that your PayPal email address matches the account receiving donations, and that your site is reachable from PayPal."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:132
+#: includes/gateways/class-charitable-gateway-paypal.php:196
 msgid "API Settings"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:138
+#: includes/gateways/class-charitable-gateway-paypal.php:202
 msgid "API credentials are necessary to process PayPal refunds and subscription cancellations from inside WordPress. To find your credentials:"
 msgstr ""
 
 #. translators: %s: link
-#: includes/gateways/class-charitable-gateway-paypal.php:142
+#: includes/gateways/class-charitable-gateway-paypal.php:206
 #, php-format
 msgid "<strong>Live</strong>: Go to %s."
 msgstr ""
 
 #. translators: %s: link
-#: includes/gateways/class-charitable-gateway-paypal.php:147
+#: includes/gateways/class-charitable-gateway-paypal.php:211
 #, php-format
 msgid "<strong>Sandbox</strong>: Go to %s, click on <em>Profile</em> for the Seller account and open the <em>API keys</em> tab."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:155
+#: includes/gateways/class-charitable-gateway-paypal.php:219
 msgid "Live API Username"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:161
+#: includes/gateways/class-charitable-gateway-paypal.php:225
 msgid "Live API Password"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:167
+#: includes/gateways/class-charitable-gateway-paypal.php:231
 msgid "Live API Signature"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:173
+#: includes/gateways/class-charitable-gateway-paypal.php:237
 msgid "Sandbox API Username"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:175
+#: includes/gateways/class-charitable-gateway-paypal.php:239
 msgid "Create sandbox accounts and obtain API credentials from within your <a href=\"http://developer.paypal.com\">PayPal developer account</a> or read more about it in the <a href=\"https://developer.paypal.com/docs/classic/api/apiCredentials/#creating-an-api-signature\" target=\"_blank\">documentation</a>."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:180
+#: includes/gateways/class-charitable-gateway-paypal.php:244
 msgid "Sandbox API Password"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:186
+#: includes/gateways/class-charitable-gateway-paypal.php:250
 msgid "Sandbox API Signature"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:287
+#: includes/gateways/class-charitable-gateway-paypal.php:351
 msgid "Missing PayPal email address. Unable to proceed with payment."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:370
+#: includes/gateways/class-charitable-gateway-paypal.php:434
 msgid "Invalid Request"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:381
+#: includes/gateways/class-charitable-gateway-paypal.php:445
 msgid "Empty Data"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:397
+#: includes/gateways/class-charitable-gateway-paypal.php:461
 msgid "IPN Verification Unavailable"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:400
+#: includes/gateways/class-charitable-gateway-paypal.php:464
 msgid "IPN Verification Failure"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:416
+#: includes/gateways/class-charitable-gateway-paypal.php:480
 msgid "Missing Donation ID"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:546
+#: includes/gateways/class-charitable-gateway-paypal.php:610
 msgid "Donation Not Found"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:550
+#: includes/gateways/class-charitable-gateway-paypal.php:614
 msgid "Incorrect Gateway"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:560
+#: includes/gateways/class-charitable-gateway-paypal.php:624
 msgid "Missing Donation Key"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:571
-msgid "Invalid Business email in the IPN response. IPN data:"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:574
-msgid "Incorrect Business Email"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:581
-msgid "The currency in the IPN response does not match the site currency. IPN data:"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:585
-msgid "Incorrect Currency"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:595
-msgid "Partial PayPal refund processed"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:600
-msgid "PayPal Payment"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:602
-msgid "refunded with reason"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:609
-msgid "Refund Processed"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:616
-msgid "The donation has failed with the following status"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:620
-msgid "Payment Failed"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:626
-msgid "Donation Processed Already"
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-paypal.php:632
+#: includes/gateways/class-charitable-gateway-paypal.php:656
 msgid "Donation key in the IPN response does not match the donation. IPN data:"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:636
+#: includes/gateways/class-charitable-gateway-paypal.php:659
 msgid "Invalid Donation Key"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:643
+#: includes/gateways/class-charitable-gateway-paypal.php:666
+msgid "Invalid Business email in the IPN response. IPN data:"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:669
+msgid "Incorrect Business Email"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:676
+msgid "The currency in the IPN response does not match the site currency. IPN data:"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:680
+msgid "Incorrect Currency"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:690
+msgid "Partial PayPal refund processed"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:695
+msgid "PayPal Payment"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:697
+msgid "refunded with reason"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:704
+msgid "Refund Processed"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:711
+msgid "The donation has failed with the following status"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:715
+msgid "Payment Failed"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:721
+msgid "Donation Processed Already"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateway-paypal.php:727
 msgid "The amount in the IPN response does not match the expected donation amount. IPN data:"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:647
+#: includes/gateways/class-charitable-gateway-paypal.php:731
 msgid "Incorrect Amount"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:664
+#: includes/gateways/class-charitable-gateway-paypal.php:748
 msgid "PayPal Transaction ID"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:668
+#: includes/gateways/class-charitable-gateway-paypal.php:752
 msgid "Donation Completed"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:684
+#: includes/gateways/class-charitable-gateway-paypal.php:768
 msgid "Donation Pending"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:688
+#: includes/gateways/class-charitable-gateway-paypal.php:772
 msgid "Unknown Response"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:924
+#: includes/gateways/class-charitable-gateway-paypal.php:1008
 msgid "Payment made via eCheck and will clear automatically in 5-8 days"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:928
+#: includes/gateways/class-charitable-gateway-paypal.php:1012
 msgid "Payment requires a confirmed customer address and must be accepted manually through PayPal"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:932
+#: includes/gateways/class-charitable-gateway-paypal.php:1016
 msgid "Payment must be accepted manually through PayPal due to international account regulations"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:936
+#: includes/gateways/class-charitable-gateway-paypal.php:1020
 msgid "Payment received in non-shop currency and must be accepted manually through PayPal"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:941
+#: includes/gateways/class-charitable-gateway-paypal.php:1025
 msgid "Payment is being reviewed by PayPal staff as high-risk or in possible violation of government regulations"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:945
+#: includes/gateways/class-charitable-gateway-paypal.php:1029
 msgid "Payment was sent to non-confirmed or non-registered email address."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:949
+#: includes/gateways/class-charitable-gateway-paypal.php:1033
 msgid "PayPal account must be upgraded before this payment can be accepted"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:953
+#: includes/gateways/class-charitable-gateway-paypal.php:1037
 msgid "PayPal account is not verified. Verify account in order to accept this payment"
 msgstr ""
 
 #. translators: %s: reason code given by PayPal
-#: includes/gateways/class-charitable-gateway-paypal.php:965
+#: includes/gateways/class-charitable-gateway-paypal.php:1049
 #, php-format
 msgid "Payment is pending for unknown reasons. Contact PayPal support for assistance. Reason code: %s"
 msgstr ""
 
 #. translators: %s: error message.
 #. translators: %s: error message
-#: includes/gateways/class-charitable-gateway-paypal.php:1046
-#: includes/gateways/class-charitable-gateway-paypal.php:1085
+#: includes/gateways/class-charitable-gateway-paypal.php:1130
+#: includes/gateways/class-charitable-gateway-paypal.php:1169
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:3832
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:3924
 #: includes/gateways/paypal-commerce/class-charitable-gateway-paypal-commerce.php:3960
@@ -20842,12 +20905,12 @@ msgid "PayPal refund failed: %s"
 msgstr ""
 
 #. translators: %s: transaction reference.
-#: includes/gateways/class-charitable-gateway-paypal.php:1074
+#: includes/gateways/class-charitable-gateway-paypal.php:1158
 #, php-format
 msgid "PayPal refund transaction ID: %s"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-paypal.php:1081
+#: includes/gateways/class-charitable-gateway-paypal.php:1165
 msgid "Unknown reason"
 msgstr ""
 
@@ -21073,135 +21136,136 @@ msgstr ""
 msgid "Disconnect from Square Sandbox."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:1891
+#: includes/gateways/class-charitable-gateway-square.php:1902
 msgid "Square Subscription ID"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:1947
+#: includes/gateways/class-charitable-gateway-square.php:1958
 msgid "Authentication error with Square. Please check your Square Gateway settings."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:1966
+#: includes/gateways/class-charitable-gateway-square.php:1977
 msgid "Errors have occurred while processing Square donations. You may need to check the connection to your Square account."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2023
+#: includes/gateways/class-charitable-gateway-square.php:2034
 msgid "Square Order / Transaction ID"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2161
+#: includes/gateways/class-charitable-gateway-square.php:2172
 msgid "Square subscription payment stopped"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2163
+#: includes/gateways/class-charitable-gateway-square.php:2174
 msgid "Square payment stopped"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2292
+#: includes/gateways/class-charitable-gateway-square.php:2303
 msgid "Missing access token for Square payment gateway. Unable to proceed with payment."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2312
+#: includes/gateways/class-charitable-gateway-square.php:2323
 #: includes/square/class-charitable-square-api.php:340
 msgid "Square account connection is missing."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2317
+#: includes/gateways/class-charitable-gateway-square.php:2328
 #: includes/square/class-charitable-square-api.php:346
 msgid "Square account connection is invalid."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2322
+#: includes/gateways/class-charitable-gateway-square.php:2333
 #: includes/square/class-charitable-square-api.php:352
 msgid "The currency associated with the payment is not valid for the provided business location."
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/gateways/class-charitable-gateway-square.php:2396
-#: includes/gateways/class-charitable-gateway-square.php:2415
+#: includes/gateways/class-charitable-gateway-square.php:2407
+#: includes/gateways/class-charitable-gateway-square.php:2426
 #, php-format
 msgid "Square refund failed: %s"
 msgstr ""
 
 #. translators: %s: transaction reference.
-#: includes/gateways/class-charitable-gateway-square.php:2406
+#: includes/gateways/class-charitable-gateway-square.php:2417
 #, php-format
 msgid "Square refund successful. Refund transaction ID: %s"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2486
-msgid "Subscription initialised for cancellation in Square."
-msgstr ""
-
-#: includes/gateways/class-charitable-gateway-square.php:2491
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1204
+#: includes/gateways/class-charitable-gateway-square.php:2479
+#: includes/gateways/class-charitable-gateway-square.php:2516
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1249
 msgid "Unknown error."
 msgstr ""
 
+#: includes/gateways/class-charitable-gateway-square.php:2560
+msgid "Subscription initialised for cancellation in Square."
+msgstr ""
+
 #. translators: %s: error message.
-#: includes/gateways/class-charitable-gateway-square.php:2496
+#: includes/gateways/class-charitable-gateway-square.php:2569
 #, php-format
 msgid "Square cancellation failed: %s"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2553
+#: includes/gateways/class-charitable-gateway-square.php:2626
 msgid "Missing keys for Square payment gateway. Unable to proceed with payment."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2639
+#: includes/gateways/class-charitable-gateway-square.php:2712
 msgid "Square.js failed to load properly."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2640
+#: includes/gateways/class-charitable-gateway-square.php:2713
 msgid "An unexpected Square SDK error has occurred."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2641
+#: includes/gateways/class-charitable-gateway-square.php:2714
 msgid "Client ID and/or Location ID is incorrect."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2642
+#: includes/gateways/class-charitable-gateway-square.php:2715
 msgid "Initializing Card failed."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2643
+#: includes/gateways/class-charitable-gateway-square.php:2716
 msgid "Tokenization of the payment card failed."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2644
+#: includes/gateways/class-charitable-gateway-square.php:2717
 msgid "Tokenization failed with status:"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2645
+#: includes/gateways/class-charitable-gateway-square.php:2718
 msgid "The verification was not successful. An issue occurred while verifying the buyer."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2646
+#: includes/gateways/class-charitable-gateway-square.php:2719
 msgid "Please fill out payment details to continue."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2647
+#: includes/gateways/class-charitable-gateway-square.php:2720
 #: includes/square/gateway/class-charitable-square-initialization.php:84
 msgid "Recurring payments can't be processed using Google Pay or Apple Pay. Please enter your card details."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2718
+#: includes/gateways/class-charitable-gateway-square.php:2791
 msgid "Disconnect Square account"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2719
+#: includes/gateways/class-charitable-gateway-square.php:2792
 msgid "Disconnect"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2740
+#: includes/gateways/class-charitable-gateway-square.php:2813
 msgid "Refresh connection tokens"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2741
+#: includes/gateways/class-charitable-gateway-square.php:2814
 msgid "Refresh tokens"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-square.php:2822
+#: includes/gateways/class-charitable-gateway-square.php:2895
 msgid "Your Square connection has expired or been revoked. Please reconnect to continue accepting donations."
 msgstr ""
 
@@ -21339,72 +21403,72 @@ msgstr ""
 msgid "Connect with"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:699
+#: includes/gateways/class-charitable-gateway-stripe-am.php:744
 msgid "Expiration Date"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:705
+#: includes/gateways/class-charitable-gateway-stripe-am.php:750
 msgid "Credit/Debit Number"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:711
+#: includes/gateways/class-charitable-gateway-stripe-am.php:756
 msgid "CVC"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:755
+#: includes/gateways/class-charitable-gateway-stripe-am.php:800
 msgid "Credit/Debit Card"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:793
+#: includes/gateways/class-charitable-gateway-stripe-am.php:838
 msgid "For security reasons, credit card donations require Javascript. Please enable Javascript in your browser before continuing."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:841
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1630
+#: includes/gateways/class-charitable-gateway-stripe-am.php:886
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1675
 msgid "Missing keys for Stripe payment gateway. Unable to proceed with payment."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:852
+#: includes/gateways/class-charitable-gateway-stripe-am.php:897
 msgid "<strong>Missing payment details.</strong> <a href=\"#charitable-gateway-fields\">Click here to double-check that all required payment fields are completed.</a>"
 msgstr ""
 
 #. translators: %s: transaction reference.
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1047
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1092
 #, php-format
 msgid "Stripe refund transaction ID: %s"
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1057
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1102
 #, php-format
 msgid "Stripe refund failed: %s"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1119
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1164
 msgid "Cancellation failed: No gateway subscription ID found."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1147
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1192
 msgid "Cancellation failed: No Stripe API key configured."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1186
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1231
 #, php-format
 msgid "Retrieved subscription from Stripe - Current status: %s"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1198
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1243
 msgid "Subscription cancelled in Stripe."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1209
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1254
 #, php-format
 msgid "Stripe cancellation failed: %s"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1366
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1467
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1411
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1512
 #: includes/stripe/abstracts/class-charitable-stripe-gateway-processor.php:545
 #: includes/stripe/abstracts/class-charitable-stripe-gateway-processor.php:1430
 #: includes/stripe/gateway/class-charitable-stripe-connected-customer.php:311
@@ -21415,11 +21479,11 @@ msgstr ""
 msgid "Something went wrong."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1449
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1494
 msgid "Donor for"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateway-stripe-am.php:1510
+#: includes/gateways/class-charitable-gateway-stripe-am.php:1555
 msgid "Missing credit card details. Unable to proceed with payment."
 msgstr ""
 
@@ -21444,90 +21508,116 @@ msgid "Gateway disabled"
 msgstr ""
 
 #. translators: %1$s Opening anchor tag, do not translate. %2$s Closing anchor tag, do not translate.
-#: includes/gateways/class-charitable-gateways.php:795
+#: includes/gateways/class-charitable-gateways.php:848
+#, php-format
+msgid "Please %1$stry connecting again%2$s. If you continue to have this problem, please contact support."
+msgstr ""
+
+#: includes/gateways/class-charitable-gateways.php:856
+msgid "Stripe connection not completed"
+msgstr ""
+
+#: includes/gateways/class-charitable-gateways.php:923
+msgid "This Stripe connection request could not be verified, so no credentials were saved. This can happen if the connection was started more than two hours ago, was already completed once, or was not started from this site."
+msgstr ""
+
+#. translators: %1$s Opening anchor tag, do not translate. %2$s Closing anchor tag, do not translate.
+#: includes/gateways/class-charitable-gateways.php:985
 #, php-format
 msgid "There was an error getting your Stripe credentials. Please %1$stry again%2$s. If you continue to have this problem, please contact support."
 msgstr ""
 
+#: includes/gateways/class-charitable-gateways.php:1010
+msgid "Stripe returned an unexpected response, so no credentials were saved."
+msgstr ""
+
+#: includes/gateways/class-charitable-gateways.php:1097
+msgid "This Square connection request could not be verified, so no credentials were saved. This can happen if the connection was started more than two hours ago, was already completed once, or was not started from this site."
+msgstr ""
+
 #. translators: %1$s Opening anchor tag, do not translate. %2$s Closing anchor tag, do not translate.
-#: includes/gateways/class-charitable-gateways.php:908
+#: includes/gateways/class-charitable-gateways.php:1151
 #, php-format
 msgid "There was an error getting your Square credentials. Please %1$stry again%2$s. If you continue to have this problem, please contact support."
 msgstr ""
 
+#: includes/gateways/class-charitable-gateways.php:1174
+msgid "Square returned an unexpected response, so no credentials were saved."
+msgstr ""
+
 #. translators: %s is the mode of the connection.
-#: includes/gateways/class-charitable-gateways.php:931
+#: includes/gateways/class-charitable-gateways.php:1190
 #, php-format
 msgid "You have reconnected and updated your access token for Square in %s mode."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateways.php:1170
+#: includes/gateways/class-charitable-gateways.php:1429
 msgid "Stripe Information Updated"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateways.php:1223
+#: includes/gateways/class-charitable-gateways.php:1482
 msgid "Stripe Connected Removed"
 msgstr ""
 
 #. translators: %s is the mode of the connection.
-#: includes/gateways/class-charitable-gateways.php:1299
+#: includes/gateways/class-charitable-gateways.php:1558
 #, php-format
 msgid "Your connection to Square in %s mode has been removed."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateways.php:1582
+#: includes/gateways/class-charitable-gateways.php:1849
 msgid "You have denied access to Square Connect."
 msgstr ""
 
 #. translators: %s: Support link URL
-#: includes/gateways/class-charitable-gateways.php:1587
-#: includes/gateways/class-charitable-gateways.php:1645
-#: includes/gateways/class-charitable-gateways.php:1654
+#: includes/gateways/class-charitable-gateways.php:1854
+#: includes/gateways/class-charitable-gateways.php:1912
+#: includes/gateways/class-charitable-gateways.php:1921
 #, php-format
 msgid "There has been an issue with your request. Please try again or <a href=\"%s\">contact support</a>."
 msgstr ""
 
 #. translators: %s: Support link URL
-#: includes/gateways/class-charitable-gateways.php:1594
+#: includes/gateways/class-charitable-gateways.php:1861
 #, php-format
 msgid "There has been an issue confirming your request. Please try again or <a href=\"%s\">contact support</a>."
 msgstr ""
 
 #. translators: %s: Support link URL
-#: includes/gateways/class-charitable-gateways.php:1601
+#: includes/gateways/class-charitable-gateways.php:1868
 #, php-format
 msgid "Your connect to Square has been canceled for an unknown reason. Please try again or <a href=\"%s\">contact support</a>."
 msgstr ""
 
 #. translators: %s: Refresh by date
-#: includes/gateways/class-charitable-gateways.php:1613
+#: includes/gateways/class-charitable-gateways.php:1880
 #, php-format
 msgid "There has been an issue refreshing your Square token. Token should be refreshed by: %1$s. Please try again or <a href=\"%2$s\">contact support</a>."
 msgstr ""
 
 #. translators: %s: Support link URL
-#: includes/gateways/class-charitable-gateways.php:1622
+#: includes/gateways/class-charitable-gateways.php:1889
 #, php-format
 msgid "There has been an issue confirming your Square token. Please try again or <a href=\"%s\">contact support</a>."
 msgstr ""
 
 #. translators: %s: Support link URL
-#: includes/gateways/class-charitable-gateways.php:1638
+#: includes/gateways/class-charitable-gateways.php:1905
 #, php-format
 msgid "There has been an issue communicating with Square. Please try again or <a href=\"%s\">contact support</a>."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateways.php:1691
+#: includes/gateways/class-charitable-gateways.php:1958
 msgid "Every 14 days"
 msgstr ""
 
-#: includes/gateways/class-charitable-gateways.php:1709
-#: includes/gateways/class-charitable-gateways.php:1755
+#: includes/gateways/class-charitable-gateways.php:1976
+#: includes/gateways/class-charitable-gateways.php:2022
 msgid "Security check failed."
 msgstr ""
 
-#: includes/gateways/class-charitable-gateways.php:1720
-#: includes/gateways/class-charitable-gateways.php:1766
+#: includes/gateways/class-charitable-gateways.php:1987
+#: includes/gateways/class-charitable-gateways.php:2033
 msgid "Invalid gateway state for switching."
 msgstr ""
 
@@ -21583,190 +21673,190 @@ msgstr ""
 msgid "Complete Payment"
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:726
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:741
 msgid "Invalid donation amount."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:835
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:850
 msgid "Invalid order ID."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:924
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1335
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:939
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1350
 msgid "Session expired. Please try again."
 msgstr ""
 
 #. translators: %s: PayPal order ID
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:978
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1390
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:993
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1405
 #, php-format
 msgid "PayPal Commerce order %s captured."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:994
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1404
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1009
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1419
 msgid "Failed to create donation record."
 msgstr ""
 
 #. translators: %1$s: PayPal order ID; %2$s: PayPal base URL; %3$s: PayPal order ID (repeated in URL path)
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1038
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1430
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1053
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1445
 #, php-format
 msgid "Payment completed via PayPal Commerce Platform. Order ID: %1$s <a href=\"%2$s/activities/payment/%3$s\" target=\"_blank\">[View in PayPal Dashboard]</a>"
 msgstr ""
 
 #. translators: %1$s: PayPal capture ID; %2$s: PayPal base URL; %3$s: PayPal capture ID (repeated in URL path)
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1049
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1441
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1064
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1456
 #, php-format
 msgid "PayPal capture ID: %1$s <a href=\"%2$s/activities/payment/%3$s\" target=\"_blank\">[View Transaction in PayPal]</a>"
 msgstr ""
 
 #. translators: %s: gateway transaction ID (PayPal capture or order ID)
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1060
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1452
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1075
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1467
 #, php-format
 msgid "Gateway transaction ID: %s"
 msgstr ""
 
 #. translators: %s: PayPal capture status string
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1069
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1461
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1084
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1476
 #, php-format
 msgid "PayPal capture status: %s"
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1132
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1203
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1147
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1218
 #: includes/square/gateway/class-charitable-square-initialization.php:69
 msgid "Invalid security token."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1149
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1215
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1164
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1230
 msgid "Fastlane is not available for this merchant."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1169
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1184
 msgid "Failed to generate client token."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1226
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1241
 msgid "Valid email address is required."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1524
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1539
 msgid "Your session expired before the connection could start. Please try again."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1572
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1587
 msgid "Failed to get PayPal signup URL."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1628
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1643
 msgid "Could not verify the PayPal onboarding response. Please start the connection again."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1650
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1665
 msgid "PayPal did not return a merchant ID. Please try again."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1663
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1678
 msgid "You must grant permissions to WP Charitable to process payments on your behalf."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1732
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1747
 #, php-format
 msgid "PayPal account connected, but middleware registration failed: %s"
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1749
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1764
 msgid "Successfully connected to PayPal!"
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1752
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1767
 msgid "Please confirm your email address on paypal.com to receive payments."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1779
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1794
 msgid "Your session expired before the disconnect could complete. Please try again."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1826
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1841
 msgid "PayPal account disconnected."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1955
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:1970
 #, php-format
 msgid "PayPal capture failed on return: %s"
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2063
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2078
 msgid "Donor cancelled the PayPal checkout."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2182
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2197
 msgid "Your session expired before the webhook could be created. Please try again."
 msgstr ""
 
 #. translators: %s: webhook ID
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2223
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2238
 #, php-format
 msgid "Webhook created successfully! Webhook ID: %s"
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2278
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2279
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2280
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2293
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2294
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2295
 msgid "Online donations via PayPal are temporarily unavailable. Please try a different payment method, or contact us to complete your donation."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2281
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2296
 msgid "Your payment method was declined. Please try a different card or use PayPal balance."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2282
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2297
 msgid "Your payment was declined by PayPal. Please try a different card or payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2283
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2284
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2298
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2299
 msgid "Your PayPal account cannot be used for this donation right now. Please try a different payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2285
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2300
 msgid "PayPal needs additional verification. Please complete the steps in the PayPal window and try again."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2286
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2301
 msgid "PayPal could not process this donation. Please try a different payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2287
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2302
 msgid "Donations via PayPal are not supported from your country. Please try a different payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2288
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2289
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2303
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2304
 msgid "PayPal does not support the campaign currency for your account. Please try a different payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2290
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2305
 msgid "Your bank declined this donation. Please try a different card or payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2291
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2306
 msgid "The payment was declined for insufficient funds. Please try a different card or payment method."
 msgstr ""
 
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2312
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2327
 msgid "We could not process this donation via PayPal right now. Please try a different payment method or try again in a few minutes."
 msgstr ""
 
 #. translators: 1: formatted fee amount with currency symbol (e.g. "$0.09"), 2: currency code (e.g. "USD")
-#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2482
+#: includes/gateways/paypal-commerce/charitable-paypal-commerce-hooks.php:2497
 #, php-format
 msgid "%1$s %2$s Deducted By PayPal"
 msgstr ""
@@ -22592,6 +22682,20 @@ msgstr ""
 msgid "%s failed to upload. Please try again."
 msgstr ""
 
+#. translators: %1$s: Test or Live. %2$s: description of what the field contains.
+#: includes/public/class-charitable-public.php:401
+#, php-format
+msgid "Stripe scripts were not loaded because the %1$s Publishable Key field contains %2$s rather than a publishable key, which always begins with pk_. Donations cannot be completed until it is corrected under Charitable > Settings > Payment Gateways > Stripe."
+msgstr ""
+
+#: includes/public/class-charitable-public.php:404
+msgid "a secret or restricted key (sk_ or rk_)"
+msgstr ""
+
+#: includes/public/class-charitable-public.php:405
+msgid "an unrecognised value"
+msgstr ""
+
 #: includes/public/class-charitable-user-dashboard.php:81
 msgid "User Dashboard"
 msgstr ""
@@ -22702,46 +22806,50 @@ msgstr ""
 msgid "Personal Access Token is required to proceed."
 msgstr ""
 
+#: includes/square/admin/class-charitable-square-connect.php:183
+msgid "This Square connection request could not be verified, so nothing was saved. This can happen if the connection was started more than two hours ago, was already completed once, or was not started from this site. Please start the connection again from the Square settings."
+msgstr ""
+
 #. translators: %s: Error message from Square API
-#: includes/square/admin/class-charitable-square-connect.php:237
+#: includes/square/admin/class-charitable-square-connect.php:271
 #, php-format
 msgid "Square Error: Unable to revoke access token. %s"
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:253
+#: includes/square/admin/class-charitable-square-connect.php:287
 msgid "Error: Unable to remove Square connection from your site. Please try again."
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:278
+#: includes/square/admin/class-charitable-square-connect.php:312
 msgid "Square has been disconnected from your site, but there was an issue revoking access on Square's end. You may need to manually revoke access in your Square dashboard."
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:284
+#: includes/square/admin/class-charitable-square-connect.php:318
 msgid "Square has been successfully disconnected from your site."
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:377
+#: includes/square/admin/class-charitable-square-connect.php:411
 #: includes/square/admin/class-charitable-square-webhooksmanager.php:54
 msgid "You are not allowed to perform this action"
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:380
+#: includes/square/admin/class-charitable-square-connect.php:414
 msgid "Something went wrong while performing a refresh tokens request"
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:529
+#: includes/square/admin/class-charitable-square-connect.php:563
 msgid "Square Error: We could not connect to Square. No tokens were given."
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:568
+#: includes/square/admin/class-charitable-square-connect.php:602
 msgid "Square Error: We could not save an account connection safely. Please, try again later."
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:889
+#: includes/square/admin/class-charitable-square-connect.php:923
 msgid "Failed to revoke Square connection."
 msgstr ""
 
-#: includes/square/admin/class-charitable-square-connect.php:895
+#: includes/square/admin/class-charitable-square-connect.php:929
 msgid "Invalid response from server."
 msgstr ""
 
@@ -23006,77 +23114,77 @@ msgstr ""
 msgid "Donation Webhook: Missing order ID"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:652
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:656
 msgid "Donation Webhook: No donation found for order ID"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:679
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:683
 msgid "Donation Webhook: No donation found for donation ID"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:698
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:702
 msgid "Donation Webhook: Unknown payment status or receipt URL"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:721
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:725
 msgid "Donation Webhook: Payment ignored (Refunded donation)"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:895
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:899
 msgid "Donation Webhook: Payment updated"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:955
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:959
 msgid "Donation Webhook: Missing transaction ID"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1032
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1045
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1036
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1049
 #: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:417
 msgid "Donation Webhook: Refund processed"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1043
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1047
 msgid "Donation refunded from the Square dashboard."
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1058
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1120
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1062
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1124
 #: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:487
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:775
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:804
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:838
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:962
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1010
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:863
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:892
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:926
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1050
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1098
 msgid "Subscription Webhook: Unable to process without Charitable Recurring extension."
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1081
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:782
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:817
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:852
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:972
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1020
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1085
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:870
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:905
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:940
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1060
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1108
 msgid "Subscription Webhook: Missing subscription"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1105
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1239
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:997
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1109
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1243
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1085
 msgid "Subscription Webhook: Recurring donation updated"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1139
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1143
 msgid "Subscription Webhook: Missing subscription data"
 msgstr ""
 
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1158
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1162
 msgid "Subscription Webhook: No subscription found"
 msgstr ""
 
 #. translators: %d: threshold
-#: includes/square/gateway/class-charitable-square-webhook-processor.php:1327
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1118
+#: includes/square/gateway/class-charitable-square-webhook-processor.php:1331
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1206
 #, php-format
 msgid "The payment intent has been cancelled after %d failed payment attempts."
 msgstr ""
@@ -23487,65 +23595,85 @@ msgstr ""
 msgid "Donation Webhook: Missing payment intent"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:706
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:739
+msgid "Session Webhook: Donation already settled, session payment status ignored"
+msgstr ""
+
+#. translators: %s: Stripe payment status
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:747
+#, php-format
+msgid "Stripe Checkout session completed with payment status \"%s\". The donation stays pending until the payment succeeds."
+msgstr ""
+
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:754
+msgid "Session Webhook: Donation left pending, the session was not paid"
+msgstr ""
+
+#. translators: 1: session currency, 2: donation currency
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:776
+#, php-format
+msgid "Stripe Checkout session currency (%1$s) does not match the donation currency (%2$s)."
+msgstr ""
+
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:794
 msgid "Session Webhook: Donation updated with Payment Intent data"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:723
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:811
 msgid "Session Webhook: Missing subscription"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:732
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:820
 msgid "Session Webhook: Invalid subscription"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:757
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:845
 msgid "Unable to set cancel time for subscription."
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:762
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:850
 msgid "Session Webhook: Donation and subscription updated with session data"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:791
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:879
 msgid "Subscription Webhook: Invoice created"
 msgstr ""
 
 #. translators: %s is the invoice status.
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:811
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:899
 #, php-format
 msgid "Subscription Webhook: Not processing invoice with a status of %s."
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:825
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:913
 msgid "Subscription Webhook: Invoice payment failed"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:866
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:954
 msgid "Subscription Webhook: Subscription is cancelled, skipping payment processing"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:888
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:976
 msgid "Subscription Webhook: Renewal has already been added"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:898
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:986
 msgid "Subscription Webhook: Renewal is already being processed"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:939
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1027
 msgid "Unable to save donation ID to Stripe charge metadata."
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:949
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1037
 msgid "Subscription Webhook: Payment complete"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:987
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1075
 msgid "Subscription Webhook: Subscription is cancelled in Charitable, ignoring Stripe status update"
 msgstr ""
 
-#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1036
+#: includes/stripe/gateway/class-charitable-stripe-webhook-processor.php:1124
 msgid "Subscription Webhook: Recurring donation cancelled"
 msgstr ""
 
@@ -23911,6 +24039,14 @@ msgstr ""
 
 #: templates/donor-loop.php:90
 msgid "No donors yet. Be the first!"
+msgstr ""
+
+#: templates/emails/preview.php:46
+msgid "This email could not be previewed because it is not registered on this site."
+msgstr ""
+
+#: templates/emails/preview.php:61
+msgid "This email could not be previewed because it is not a Charitable email."
 msgstr ""
 
 #: templates/form-fields/picture-preview.php:27

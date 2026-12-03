@@ -75,6 +75,21 @@ if ( ! class_exists( 'Charitable_Export_Items' ) ) :
 				return;
 			}
 
+			/*
+			 * Permission check.
+			 *
+			 * `is_admin()` above is not one: it reports that the request is for the admin area,
+			 * not that the requester may do anything. This runs on `admin_init`, which fires on
+			 * every admin page load for every logged-in user whatever their role, so the nonce
+			 * was the only real gate on an export of the campaign, all of its meta and the
+			 * campaign author's user record.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! current_user_can( 'manage_charitable_settings' ) ) {
+				return;
+			}
+
 			if ( ! isset( $_POST['charitable_settings']['export'] ) ) {
 				return;
 			}
@@ -104,8 +119,24 @@ if ( ! class_exists( 'Charitable_Export_Items' ) ) :
 			$author_data = array();
 			$author_meta = ( $campaign_post->post_author !== 0 ) ? get_userdata( $campaign_post->post_author ) : array();
 			if ( $author_meta ) {
-				$author_data = $author_meta->data;
-				unset( $author_data->user_pass );
+				/*
+				 * Name the fields that go in the file rather than removing the one that must
+				 * not. `$author_meta->data` is the whole wp_users row, and unsetting only
+				 * user_pass still shipped user_activation_key -- the password-reset token --
+				 * into a JSON file that gets downloaded, emailed around and committed to
+				 * repositories. An allowlist cannot leak a column added later either.
+				 *
+				 * @since 1.8.15.3
+				 */
+				$author_data = array();
+
+				foreach ( array( 'ID', 'user_login', 'user_nicename', 'user_email', 'user_url', 'user_registered', 'display_name' ) as $charitable_author_field ) {
+					if ( isset( $author_meta->data->$charitable_author_field ) ) {
+						$author_data[ $charitable_author_field ] = $author_meta->data->$charitable_author_field;
+					}
+				}
+
+				$author_data = (object) $author_data;
 			}
 
 			// categories and tags.
@@ -154,6 +185,18 @@ if ( ! class_exists( 'Charitable_Export_Items' ) ) :
 			}
 
 			if ( ! isset( $_POST['charitable_nonce'] ) || ! wp_verify_nonce( $_POST['charitable_nonce'], 'export_donations_from_campaign' ) ) { // phpcs:ignore
+				return;
+			}
+
+			/*
+			 * Permission check. See the note in admin_accept_export_campaign_request(): this
+			 * also runs on `admin_init`, and it exports every postmeta row of every donation
+			 * against the campaign -- which includes the `donor` meta, and so donor names,
+			 * email addresses, postal addresses and phone numbers.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! current_user_can( 'manage_charitable_settings' ) ) {
 				return;
 			}
 
@@ -225,8 +268,30 @@ if ( ! class_exists( 'Charitable_Export_Items' ) ) :
 					$author_meta = ( $donation_post->post_author !== 0 ) ? get_userdata( $donation_post->post_author ) : false;
 
 					if ( $author_meta ) {
-						$author_data = $author_meta->data;
-						unset( $author_data->user_pass );
+						/*
+						 * Same allowlist as the campaign export above, and for the same reason.
+						 * This half was missed when that one was fixed, which made it the worse
+						 * of the two: a donation's post_author is the DONOR, so unsetting only
+						 * user_pass shipped one user_activation_key -- a usable password-reset
+						 * token -- per donation, for every donor on the campaign, into a JSON
+						 * file that gets downloaded, emailed around and committed to repos.
+						 *
+						 * Assigning $author_meta->data also handed out a reference to the
+						 * object in the users cache, so the unset() removed user_pass from
+						 * every later get_userdata() in the same request. Building a fresh
+						 * array avoids that too.
+						 *
+						 * @since 1.8.15.3
+						 */
+						$author_data = array();
+
+						foreach ( array( 'ID', 'user_login', 'user_nicename', 'user_email', 'user_url', 'user_registered', 'display_name' ) as $charitable_author_field ) {
+							if ( isset( $author_meta->data->$charitable_author_field ) ) {
+								$author_data[ $charitable_author_field ] = $author_meta->data->$charitable_author_field;
+							}
+						}
+
+						$author_data = (object) $author_data;
 					}
 
 					$campaigns[ $campaign_donation->campaign_id ]['donation_posts'][ $campaign_donation->donation_id ]['author'] = $author_data;

@@ -388,8 +388,9 @@ if ( ! class_exists( 'Charitable_Email' ) ) :
 						esc_url(
 							add_query_arg(
 								array(
-									'charitable_action' => 'preview_email',
-									'email_id'          => $this->get_email_id(),
+									'charitable_action'                            => 'preview_email',
+									'email_id'                                     => $this->get_email_id(),
+									Charitable_Email_Preview_Endpoint::NONCE_NAME  => Charitable_Email_Preview_Endpoint::get_preview_nonce(),
 								),
 								home_url()
 							)

@@ -313,7 +313,9 @@ if ( ! class_exists( 'Charitable_Polylang_Compat' ) ) :
 		 * Get the current language version of the specified endpoint,
 		 * or return the default.
 		 *
-		 * @since  1.6.42
+		 * @since   1.6.42
+		 * @version 1.8.15.3 Fall back to the untranslated page, then $default, when
+		 *                   Polylang can't resolve a translation (never return false).
 		 *
 		 * @param  string $endpoint_id The endpoint ID.
 		 * @param  string $default     The endpoint's URL.
@@ -336,7 +338,50 @@ if ( ! class_exists( 'Charitable_Polylang_Compat' ) ) :
 				return $default;
 			}
 
-			return get_permalink( pll_get_post( $page_id ) );
+			/*
+			 * pll_get_post() returns false when the page has no translation in the
+			 * current language, or when Polylang has no current language at all
+			 * (common during the admin-ajax donation submit when the pll_language
+			 * cookie is missing or blocked by a consent plugin). Passing that to
+			 * get_permalink() returns false during AJAX, or the CURRENT page's URL
+			 * when a global $post is set. An empty base then makes add_query_arg()
+			 * fall back to $_SERVER['REQUEST_URI'], redirecting donors to
+			 * admin-ajax.php?donation_id=N, which renders "0".
+			 *
+			 * Fall back to the untranslated page, then to the endpoint's default URL.
+			 * Only published pages count: get_permalink() still returns a URL for a
+			 * draft, private or trashed page, which logged-out donors cannot view.
+			 */
+			$translated_id = pll_get_post( $page_id );
+			$page_url      = $this->get_published_page_url( $translated_id );
+
+			if ( empty( $page_url ) ) {
+				$page_url = $this->get_published_page_url( $page_id );
+			}
+
+			if ( empty( $page_url ) ) {
+				return $default;
+			}
+
+			return $page_url;
+		}
+
+		/**
+		 * Return the permalink of a published page, or false.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @param  mixed $page_id The page ID.
+		 * @return string|false
+		 */
+		private function get_published_page_url( $page_id ) {
+			$page_id = absint( $page_id );
+
+			if ( ! $page_id || 'publish' !== get_post_status( $page_id ) ) {
+				return false;
+			}
+
+			return get_permalink( $page_id );
 		}
 
 		/**
@@ -458,7 +503,9 @@ if ( ! class_exists( 'Charitable_Polylang_Compat' ) ) :
 		/**
 		 * Get the donation receipt page URL.
 		 *
-		 * @since  1.6.42
+		 * @since   1.6.42
+		 * @version 1.8.15.3 Bail to $default when Polylang can't resolve a receipt page URL,
+		 *                   so add_query_arg() never falls back to the AJAX request URI.
 		 *
 		 * @param  string $default The endpoint's URL.
 		 * @param  array  $args    Mixed set of arguments.
@@ -466,6 +513,10 @@ if ( ! class_exists( 'Charitable_Polylang_Compat' ) ) :
 		 */
 		public function get_donation_receipt_page_url( $default, $args ) {
 			$pll_url = $this->get_polylang_page_url( 'donation_receipt_page', $default, $args );
+
+			if ( empty( $pll_url ) ) {
+				return $default;
+			}
 
 			if ( $pll_url !== $default ) {
 				$donation_id = isset( $args['donation_id'] ) ? $args['donation_id'] : get_the_ID();

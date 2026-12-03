@@ -27,6 +27,41 @@ if ( ! class_exists( 'Charitable_Email_Preview_Endpoint' ) ) :
 		const ID = 'email_preview';
 
 		/**
+		 * This endpoint must never be page-cached.
+		 *
+		 * Charitable_Endpoint defaults this to true, and
+		 * Charitable_Endpoints::disable_endpoint_cache() returns early on a cacheable
+		 * endpoint, so DONOTCACHEPAGE is never defined and nocache_headers() never
+		 * runs. Since 1.8.15.3 this endpoint renders privileged content - the site's
+		 * email templates with their shortcodes expanded - to an administrator, so a
+		 * full-page cache or CDN keying on the query string could store that response
+		 * and serve it to an anonymous visitor, which is exactly what the capability
+		 * check added in 1.8.15.3 exists to prevent. Every other endpoint that renders
+		 * privileged or per-user content already sets this.
+		 *
+		 * The refusal path is already safe: _default_wp_die_handler() calls
+		 * nocache_headers() itself. Only the success response needed covering.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @var   boolean
+		 */
+		protected $cacheable = false;
+
+		/**
+		 * Nonce action guarding the preview endpoint.
+		 *
+		 * Matches the action the Email Diagnostics tool has always generated, so preview
+		 * links built there keep working.
+		 *
+		 * @since 1.8.15.3
+		 */
+		const NONCE_ACTION = 'email_preview';
+
+		/** Query argument carrying the nonce. */
+		const NONCE_NAME = '_nonce';
+
+		/**
 		 * Return the endpoint ID.
 		 *
 		 * @since  1.5.0
@@ -35,6 +70,64 @@ if ( ! class_exists( 'Charitable_Email_Preview_Endpoint' ) ) :
 		 */
 		public static function get_endpoint_id() {
 			return self::ID;
+		}
+
+		/**
+		 * Return the capability required to preview an email.
+		 *
+		 * @since  1.8.15.3
+		 *
+		 * @return string
+		 */
+		public static function get_required_capability() {
+			/**
+			 * Filter the capability required to preview an email.
+			 *
+			 * @since 1.8.15.3
+			 *
+			 * @param string $capability The capability.
+			 */
+			return apply_filters( 'charitable_email_preview_capability', 'manage_charitable_settings' );
+		}
+
+		/**
+		 * Return a nonce for the preview endpoint.
+		 *
+		 * @since  1.8.15.3
+		 *
+		 * @return string
+		 */
+		public static function get_preview_nonce() {
+			return wp_create_nonce( self::NONCE_ACTION );
+		}
+
+		/**
+		 * Whether the current request is allowed to render an email preview.
+		 *
+		 * The preview renders the site's email templates, and runs do_shortcode() over the
+		 * stored body while doing it. Before 1.8.15.3 the endpoint was reachable by anyone:
+		 * it checked neither a capability nor a nonce, even though the Email Diagnostics
+		 * screen had always appended an 'email_preview' nonce that nothing verified.
+		 *
+		 * @since  1.8.15.3
+		 *
+		 * @return boolean
+		 */
+		public static function current_user_can_preview() {
+			if ( ! is_user_logged_in() || ! current_user_can( self::get_required_capability() ) ) {
+				return false;
+			}
+
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a nonce is compared verbatim.
+			$nonce = isset( $_GET[ self::NONCE_NAME ] ) ? wp_unslash( $_GET[ self::NONCE_NAME ] ) : '';
+
+			// `?_nonce[]=x` makes this an array, which wp_verify_nonce() would cast and
+			// emit "Array to string conversion" over on PHP 8 before refusing it anyway.
+			if ( ! is_string( $nonce ) ) {
+				return false;
+			}
+
+			return (bool) wp_verify_nonce( $nonce, self::NONCE_ACTION );
 		}
 
 		/**
@@ -61,6 +154,7 @@ if ( ! class_exists( 'Charitable_Email_Preview_Endpoint' ) ) :
 					array(
 						'charitable_action' => 'preview_email',
 						'email_id'          => $args['email_id'],
+						self::NONCE_NAME    => self::get_preview_nonce(),
 					),
 					home_url()
 				)
@@ -100,6 +194,21 @@ if ( ! class_exists( 'Charitable_Email_Preview_Endpoint' ) ) :
 		 * @return array
 		 */
 		public function get_template( $template ) {
+
+			/*
+			 * Gate the preview before anything is rendered and before the
+			 * charitable_email_preview action fires, so no email content or shortcode output
+			 * is produced for a caller who is not allowed to see it.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! self::current_user_can_preview() ) {
+				wp_die(
+					esc_html__( 'You do not have permission to preview emails.', 'charitable' ),
+					esc_html__( 'Forbidden', 'charitable' ),
+					array( 'response' => 403 )
+				);
+			}
 
 			do_action( 'charitable_email_preview' );
 

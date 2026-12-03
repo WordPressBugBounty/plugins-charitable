@@ -642,7 +642,11 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 				}
 				// If this is a recurring donation, we have to find the last donation made by the customer (using the customer_id).
 				// This is likely the donation that created the subscription. Once we have that, we can add the order_id (also known as the transaction_id) to this single donation for future reference.
-				$donation_id = Charitable_Square_Gateway_Processor::get_donation_with_gateway_customer_id( $customer_id );
+				// An event carrying no customer_id has nothing to match on, so the
+				// lookup is skipped rather than run with an empty value.
+				$donation_id = '' !== $customer_id
+					? Charitable_Square_Gateway_Processor::get_donation_with_gateway_customer_id( $customer_id )
+					: false;
 				if ( ! $donation_id ) {
 					if ( charitable_is_debug( 'square' ) ) {
 						// phpcs:disable

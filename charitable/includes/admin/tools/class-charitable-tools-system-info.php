@@ -419,6 +419,72 @@ if ( ! class_exists( 'Charitable_Tools_System_Info' ) ) :
 			if ( $activated ) {
 				$data .= 'Activated:                ' . $this->get_formatted_datetime( $activated ) . "\n";
 			}
+
+			// Active payment gateways (useful for debugging payment issues).
+			// Printed as id => class: the stored class decides which processor runs, and only
+			// Charitable_Gateway_Stripe_AM can reach the built-in Stripe Connect platform fee.
+			$active_gateways = array();
+			$gateways_helper = charitable_get_helper( 'gateways' );
+			if ( $gateways_helper && method_exists( $gateways_helper, 'get_active_gateways' ) ) {
+				$active_gateways = (array) $gateways_helper->get_active_gateways();
+				$gateway_pairs   = array();
+				foreach ( $active_gateways as $gateway_id => $gateway_class ) {
+					$gateway_pairs[] = $gateway_id . ' => ' . ( is_string( $gateway_class ) ? $gateway_class : gettype( $gateway_class ) );
+				}
+				$data .= 'Active Payment Gateways:   ' . ( ! empty( $gateway_pairs ) ? implode( ', ', $gateway_pairs ) : 'None' ) . "\n";
+			}
+
+			// Entitlement and platform-fee facts. These are the inputs to the 3% fee branch in
+			// Charitable_Stripe_Gateway_Processor; the Square and PayPal Commerce fees also skip
+			// on charitable_is_pro(), so that line answers the fee question for them too.
+			$is_pro_install = charitable_is_pro();
+			$using_connect  = charitable_using_stripe_connect();
+
+			// get_active_gateways() normalises the stored stripe class to Charitable_Gateway_Stripe_AM,
+			// so the class check below only fires if a charitable_active_gateways filter rewrites it.
+			$stripe_class = isset( $active_gateways['stripe'] ) && is_string( $active_gateways['stripe'] ) ? $active_gateways['stripe'] : '';
+
+			$data .= 'charitable_is_pro():       ' . ( $is_pro_install ? 'true' : 'false' ) . "\n";
+			$data .= 'Stripe Connect (built-in): ' . ( $using_connect ? 'Yes' : 'No' ) . "\n";
+			if ( '' === $stripe_class ) {
+				$stripe_fee = 'No (Stripe not active)';
+			} elseif ( 'Charitable_Gateway_Stripe_AM' !== $stripe_class ) {
+				$stripe_fee = 'No (' . $stripe_class . ' does not apply it)';
+			} elseif ( ! $using_connect ) {
+				$stripe_fee = 'No (not using built-in Stripe Connect)';
+			} elseif ( $is_pro_install ) {
+				$stripe_fee = 'No (valid license found)';
+			} else {
+				$stripe_fee = 'YES (no valid license found)';
+			}
+			$data .= 'Stripe 3% Platform Fee:    ' . $stripe_fee . "\n";
+
+			// License state per registered key. Keys are printed verbatim: product keys use
+			// underscores (charitable_stripe) while the plan key uses a hyphen (charitable-v2).
+			// The license key itself is never printed.
+			$licenses = charitable_get_option( 'licenses', array() );
+			if ( empty( $licenses ) || ! is_array( $licenses ) ) {
+				$data .= 'Licenses:                  None stored' . "\n";
+			} else {
+				$data .= 'Licenses:' . "\n";
+				foreach ( $licenses as $license_slug => $license ) {
+					if ( ! is_array( $license ) ) {
+						$data .= '  ' . $license_slug . ': unexpected value (' . gettype( $license ) . ')' . "\n";
+						continue;
+					}
+					$parts   = array();
+					$parts[] = ( isset( $license['valid'] ) && 1 === intval( $license['valid'] ) ) ? 'valid' : 'NOT valid';
+					$parts[] = empty( $license['license'] ) ? 'no key entered' : 'key entered';
+					if ( ! empty( $license['expiration_date'] ) && is_scalar( $license['expiration_date'] ) ) {
+						$parts[] = 'expires ' . $license['expiration_date'];
+					}
+					if ( isset( $license['plan_id'] ) && is_scalar( $license['plan_id'] ) && '' !== (string) $license['plan_id'] ) {
+						$parts[] = 'plan_id ' . $license['plan_id'];
+					}
+					$data .= '  ' . $license_slug . ': ' . implode( ', ', $parts ) . "\n";
+				}
+			}
+
 			return $data;
 		}
 
@@ -1017,9 +1083,29 @@ if ( ! class_exists( 'Charitable_Tools_System_Info' ) ) :
 				$output .= "Preview URL Tests:\n";
 				foreach ( $test['preview_tests'] as $email_id => $preview_test ) {
 					$status = $preview_test['preview_works'] ? '✓' : '✗';
+
+					/*
+					 * "Protected", not "Working". The probe is a cookieless loopback, so since
+					 * 1.8.15.3 a healthy endpoint always answers 403 and every preview would
+					 * otherwise report "Working (HTTP 403)" -- a result that cannot fail and so
+					 * tells the reader nothing. 403 does prove the endpoint resolved and
+					 * refused an unauthenticated caller, which is why it still counts toward
+					 * the functional total, but it is not the same statement as a rendered
+					 * preview and should not read as one.
+					 *
+					 * @since 1.8.15.3
+					 */
+					if ( ! empty( $preview_test['endpoint_protected'] ) ) {
+						$preview_state = 'Protected (refused an unauthenticated request, as expected)';
+					} elseif ( $preview_test['preview_works'] ) {
+						$preview_state = 'Working';
+					} else {
+						$preview_state = 'Failed';
+					}
+
 					$output .= sprintf( "  %s %-25s: %s",
 						$status, $email_id,
-						$preview_test['preview_works'] ? 'Working' : 'Failed' );
+						$preview_state );
 
 					if ( isset( $preview_test['status_code'] ) ) {
 						$output .= sprintf( " (HTTP %d)", $preview_test['status_code'] );
@@ -1798,7 +1884,7 @@ if ( ! class_exists( 'Charitable_Tools_System_Info' ) ) :
 				$cached = 'Bluehost / Endurance';
 			} elseif ( defined( 'DH_LITESPEED_PLUGIN' ) || isset( $_SERVER['DH_USER'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 				$cached = 'DreamHost (DreamPress)';
-			} elseif ( class_exists( 'SiteGround_Optimizer\\Loader' ) || class_exists( 'SG_CachePress\\Loader' ) ) {
+			} elseif ( self::is_siteground() ) {
 				$cached = 'SiteGround';
 			} elseif ( defined( 'FLYWHEEL_CONFIG_DIR' ) || defined( 'FLYWHEEL_PLUGIN_DIR' ) ) {
 				$cached = 'Flywheel';
@@ -1809,6 +1895,29 @@ if ( ! class_exists( 'Charitable_Tools_System_Info' ) ) :
 			}
 
 			return $cached;
+		}
+
+		/**
+		 * Whether the site is hosted on SiteGround.
+		 *
+		 * Speed Optimizer (sg-cachepress) 7.x defines SiteGround_Optimizer\VERSION when
+		 * its main file loads, and its loader class is SiteGround_Optimizer\Loader\Loader.
+		 * The older check for SiteGround_Optimizer\Loader matched no released version.
+		 * The ABSPATH fallback covers SiteGround sites without Speed Optimizer active.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @return bool
+		 */
+		private static function is_siteground() {
+
+			if ( defined( 'SiteGround_Optimizer\\VERSION' )
+				|| class_exists( 'SiteGround_Optimizer\\Loader\\Loader', false )
+				|| class_exists( 'SG_CachePress\\Loader', false ) ) {
+				return true;
+			}
+
+			return defined( 'ABSPATH' ) && 0 === strpos( wp_normalize_path( ABSPATH ), '/home/customer/www/' );
 		}
 
 		/**

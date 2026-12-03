@@ -493,9 +493,26 @@ if ( ! class_exists( 'Charitable_Tools_Email_Diagnostics' ) ) :
 							$preview_test['status_code'] = $status_code;
 							$preview_test['endpoint_accessible'] = true;
 
-							// Check for successful response or redirect (both are acceptable for previews)
-							if ( in_array( $status_code, array( 200, 301, 302 ) ) ) {
+							/*
+							 * Check for a successful response or redirect (both are acceptable
+							 * for previews).
+							 *
+							 * 403 is deliberately NOT counted as success. It was briefly added
+							 * on the rationale that a cookieless loopback must be refused by the
+							 * preview endpoint's new capability check -- but this probe is a
+							 * HEAD request, and WordPress exits in wp-includes/template-loader.php
+							 * before applying `template_include`, which is the filter the preview
+							 * endpoint hangs off. The capability check therefore never runs for
+							 * this probe and can never produce the 403 (measured: HEAD 200, GET
+							 * 403 on the same URL). A 403 here comes from a WAF, mod_security or
+							 * an .htaccess deny blocking the loopback, which is a real failure
+							 * and must not be scored as healthy.
+							 *
+							 * @since 1.8.15.3
+							 */
+							if ( in_array( $status_code, array( 200, 301, 302 ), true ) ) {
 								$preview_test['preview_works'] = true;
+
 								$functional_previews++;
 							}
 						} else {

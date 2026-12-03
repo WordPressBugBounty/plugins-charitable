@@ -515,6 +515,21 @@ if ( ! class_exists( 'Charitable_Setup' ) ) :
 				wp_send_json_error( array( 'message' => 'Invalid nonce.' ) );
 			}
 
+			/*
+			 * This writes the site's country, currency and gateway enablement, so it needs the
+			 * capability that gates the screen it serves, not just the nonce. The
+			 * 'charitable-setup' nonce is only printed on ?page=charitable-setup, which is
+			 * registered against 'manage_charitable_settings', so no lower-privileged role has
+			 * been able to obtain one -- but a nonce stays valid for up to 24h and nothing
+			 * re-checks the role when it is spent, so an administrator demoted in the meantime
+			 * kept a working one.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! current_user_can( 'manage_charitable_settings' ) ) {
+				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to change these settings.', 'charitable' ) ) );
+			}
+
 			$current_step = (string) $this->get_current_setup_step();
 
 			if ( 'meta' === $current_step ) {
@@ -807,6 +822,37 @@ if ( ! class_exists( 'Charitable_Setup' ) ) :
 				wp_send_json_error( array( 'message' => 'Invalid nonce.' ) );
 			}
 
+			/*
+			 * Permission check.
+			 *
+			 * This handler ends in Plugin_Upgrader::install() and activate_plugins(), so it
+			 * performs an administrator-level action. The nonce only proves the request came
+			 * from a Charitable screen, and the 'charitable-admin' nonce is printed on every
+			 * Charitable admin page -- which the plugin's own Campaign Manager role can open,
+			 * because the menu is registered against 'edit_campaigns'. Without this check a
+			 * Campaign Manager, a role that deliberately holds neither 'install_plugins' nor
+			 * 'activate_plugins', could install and activate plugins.
+			 *
+			 * @since 1.8.15.3
+			 */
+			/*
+			 * Only 'activate_plugins' is required up front, because the branch below that
+			 * activates an already-installed addon never touches the filesystem.
+			 * 'install_plugins' is asked for immediately before the install instead.
+			 *
+			 * Requiring both here regressed a legitimate case: WP maps 'install_plugins' to
+			 * do_not_allow whenever DISALLOW_FILE_MODS is set -- for administrators too --
+			 * which is standard on WP Engine, Pantheon and most hardening guides. An admin
+			 * on such a host holds 'activate_plugins' but not 'install_plugins', so an
+			 * up-front test for both refused them an activation they are entitled to and
+			 * that needs no file write.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to activate plugins on this site.', 'charitable' ) ) );
+			}
+
 			$plugin_basename = isset( $_POST['slug'] ) ? 'charitable-' . sanitize_text_field( $_POST['slug'] ) : ''; // phpcs:ignore
 
 			if ( ! $plugin_basename ) {
@@ -866,6 +912,16 @@ if ( ! class_exists( 'Charitable_Setup' ) ) :
 			}
 
 			// ok, so it's not installed at all? Let's install it - and activate it.
+
+			/*
+			 * Everything from here writes to the filesystem, so this is where
+			 * 'install_plugins' belongs. See the note on the activate_plugins check above.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! current_user_can( 'install_plugins' ) ) {
+				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to install plugins on this site.', 'charitable' ) ) );
+			}
 
 			// check if the feature is already installed and if not install it.
 			$addons       = charitable_get_addons_data_from_server();
@@ -1695,6 +1751,23 @@ if ( ! class_exists( 'Charitable_Setup' ) ) :
 					array(
 						'message' => 'Invalid nonce.',
 						'error'   => 'invalid-nonce',
+					)
+				);
+			}
+
+			/*
+			 * Same reasoning as maybe_process_step(). This one additionally sets
+			 * charitable_activate_pro, which activate_pro_plugin_after_license_activation()
+			 * consumes on the next admin_init -- a deferred plugin activation, which is
+			 * precisely what the capability check on ajax_activate_feature() blocks.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! current_user_can( 'manage_charitable_settings' ) ) {
+				wp_send_json_error(
+					array(
+						'message' => esc_html__( 'You do not have permission to change these settings.', 'charitable' ),
+						'error'   => 'insufficient-permissions',
 					)
 				);
 			}

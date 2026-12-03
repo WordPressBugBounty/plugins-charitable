@@ -223,6 +223,16 @@ if ( ! class_exists( 'Charitable_Registration_Form' ) ) :
 		 * @return void
 		 */
 		public static function save_registration() {
+			/*
+			 * Respect the site's own registration setting. wp_insert_user() does not check it,
+			 * so without this a site that has deliberately closed registration still accepts
+			 * new accounts through this form.
+			 */
+			if ( ! charitable_is_registration_open() ) {
+				charitable_get_notices()->add_error( __( 'Registration is not currently open on this site.', 'charitable' ) );
+				return;
+			}
+
 			$form = new Charitable_Registration_Form();
 
 			if ( ! $form->validate_nonce() || ! $form->validate_honeypot() ) {

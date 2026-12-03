@@ -834,9 +834,7 @@ if ( ! class_exists( 'Charitable_User' ) ) :
 				return 0;
 			}
 
-			$donor_data = array(
-				'user_id' => $this->ID,
-			);
+			$donor_data = array();
 
 			foreach ( $donor_fields as $field ) {
 				if ( array_key_exists( $field, $submitted ) ) {
@@ -854,6 +852,33 @@ if ( ! class_exists( 'Charitable_User' ) ) :
 				$donor_id = $donor_data['donor_id'];
 			} else {
 				$donor_id = $this->get_donor_id();
+			}
+
+			/*
+			 * Set the owner of the donor record, but only where this user is entitled to own it.
+			 *
+			 * This is assigned after the loop above, rather than as an initial value, so that a
+			 * submitted user_id can never overwrite it.
+			 */
+			if ( $this->can_claim_donor_record( $donor_id ) ) {
+				$donor_data['user_id'] = $this->ID;
+			} else {
+				/*
+				 * Withholding only user_id was not enough. The update() below still ran with
+				 * whatever this form submitted, so registering with a guest donor's address
+				 * left the link correctly unwritten but still replaced that donor's own
+				 * first_name, last_name and email -- and reset contact_consent to 0 -- with
+				 * attacker-supplied values, which then appear on their receipts and the donor
+				 * wall. A record this user may not own is a record this user may not write
+				 * to, so nothing is written.
+				 *
+				 * can_claim_donor_record() returns true both for a brand new record and for
+				 * one already linked to this user, so the ordinary self-update path never
+				 * reaches this branch.
+				 *
+				 * @since 1.8.15.3
+				 */
+				return 0;
 			}
 
 			/*
@@ -877,6 +902,56 @@ if ( ! class_exists( 'Charitable_User' ) ) :
 			}
 
 			return charitable_get_table( 'donors' )->insert( $donor_data );
+		}
+
+		/**
+		 * Check whether this user is entitled to be recorded as the owner of a donor record.
+		 *
+		 * Donor records are matched by email address, so an unlinked record (one with a
+		 * user_id of 0, created by a guest donation) is only ever connected to a user by
+		 * their address. Linking such a record is therefore a claim of identity rather than
+		 * a lookup: doing it before the user has proven they control the address would hand
+		 * whoever registered the account every donation stored against it, along with the
+		 * name, postal address and phone number held on those donations.
+		 *
+		 * Ownership is proven by email verification. mark_as_verified() links the record at
+		 * that point, so deferring the link here costs nothing beyond the confirmation step.
+		 *
+		 * @since  1.8.15.3
+		 *
+		 * @param  int|false $donor_id The donor record about to be written, or false when a
+		 *                             new record is being created for this user.
+		 * @return boolean
+		 */
+		protected function can_claim_donor_record( $donor_id ) {
+			/* A new record is being created for this user, so there is nothing to claim. */
+			if ( ! $donor_id ) {
+				return true;
+			}
+
+			/* A logged out user never owns a donor record. */
+			if ( ! $this->ID ) {
+				return false;
+			}
+
+			$donor = charitable_get_table( 'donors' )->get( $donor_id );
+
+			if ( ! is_object( $donor ) || ! isset( $donor->user_id ) ) {
+				return false;
+			}
+
+			/* Already linked to this user. */
+			if ( (int) $donor->user_id === (int) $this->ID ) {
+				return true;
+			}
+
+			/* Linked to somebody else. Never reassign it. */
+			if ( 0 !== (int) $donor->user_id ) {
+				return false;
+			}
+
+			/* Unlinked, so claimable only once this user's email address is verified. */
+			return (bool) $this->is_verified();
 		}
 
 		/**
@@ -964,6 +1039,21 @@ if ( ! class_exists( 'Charitable_User' ) ) :
 			} else {
 				$values['ID'] = $this->ID;
 				$user_id      = wp_update_user( $values );
+
+				/*
+				 * An email change clears _charitable_user_verified, but that is handled on the
+				 * `profile_update` hook (charitable_clear_email_verification_on_email_change()
+				 * in charitable-user-functions.php) rather than here.
+				 *
+				 * Doing it here covered only Charitable's own forms. wp_users.user_email is
+				 * writable through the REST users controller, wp-admin and WP-CLI, none of
+				 * which come through this method, and the REST route is reachable by any
+				 * logged-in user for their own account because map_meta_cap() grants
+				 * 'edit_user' on self. `profile_update` fires from wp_update_user() on every
+				 * one of those paths, so it is the only place the guard holds.
+				 *
+				 * @since 1.8.15.3
+				 */
 			}//end if
 
 			/* If there was an error when inserting or updating the user, lodge the error. */

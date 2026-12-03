@@ -48,9 +48,47 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 		}
 
 		/**
+		 * Return the configured static receipt page ID, but only when it still
+		 * resolves to a published page.
+		 *
+		 * Every branch of this class has to agree on whether the configured static
+		 * page is usable. If get_page_url() falls through to the built-in endpoint
+		 * while is_page() still answers is_page( $deleted_id ), no endpoint matches
+		 * the URL we just sent the donor to and they get the blog index instead of
+		 * a receipt. Resolve it in one place so they cannot disagree.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @return int|false The page ID, or false to use the built-in endpoint.
+		 */
+		private function get_static_receipt_page_id() {
+			$receipt_page = charitable_get_option( 'donation_receipt_page', 'auto' );
+
+			if ( 'auto' === $receipt_page ) {
+				return false;
+			}
+
+			$receipt_page = absint( $receipt_page );
+
+			/*
+			 * get_permalink() returns false for a deleted page, and still returns a
+			 * URL for a draft, private or trashed one, which logged-out donors
+			 * cannot view. Only a published page counts.
+			 */
+			if ( ! $receipt_page || 'publish' !== get_post_status( $receipt_page ) ) {
+				return false;
+			}
+
+			return $receipt_page;
+		}
+
+		/**
 		 * Return the endpoint URL.
 		 *
-		 * @since  1.5.0
+		 * @since   1.5.0
+		 * @version 1.8.15.3 Fall through to the built-in receipt endpoint when a configured
+		 *                   static page no longer resolves or is not published, instead of
+		 *                   returning a request-URI fallback.
 		 *
 		 * @global WP_Rewrite $wp_rewrite
 		 * @param  array $args Mixed page arguments.
@@ -59,12 +97,22 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 		public function get_page_url( $args = array() ) {
 			global $wp_rewrite;
 
-			$receipt_page = charitable_get_option( 'donation_receipt_page', 'auto' );
+			$receipt_page = $this->get_static_receipt_page_id();
 
 			$donation_id = isset( $args['donation_id'] ) ? $args['donation_id'] : get_the_ID();
 
-			if ( 'auto' !== $receipt_page ) {
-				return esc_url_raw( add_query_arg( array( 'donation_id' => $donation_id ), get_permalink( $receipt_page ) ) );
+			if ( $receipt_page ) {
+				/*
+				 * A configured static page that no longer resolves would make
+				 * add_query_arg() fall back to $_SERVER['REQUEST_URI'] (admin-ajax.php
+				 * during the AJAX submit), producing a broken redirect. Otherwise fall
+				 * through to the built-in 'auto' receipt endpoint below.
+				 */
+				$page_url = get_permalink( $receipt_page );
+
+				if ( ! empty( $page_url ) ) {
+					return esc_url_raw( add_query_arg( array( 'donation_id' => $donation_id ), $page_url ) );
+				}
 			}
 
 			if ( $wp_rewrite->using_permalinks() ) {
@@ -90,7 +138,9 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 		/**
 		 * Return whether we are currently viewing the endpoint.
 		 *
-		 * @since  1.5.0
+		 * @since   1.5.0
+		 * @version 1.8.15.3 Treat an unresolvable static receipt page as 'auto', matching
+		 *                   get_page_url(), so the URL donors are sent to still matches.
 		 *
 		 * @global WP_Query $wp_query
 		 * @param  array $args Mixed arguments.
@@ -99,9 +149,9 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 		public function is_page( $args = array() ) {
 			global $wp_query;
 
-			$receipt_page = charitable_get_option( 'donation_receipt_page', 'auto' );
+			$receipt_page = $this->get_static_receipt_page_id();
 
-			if ( 'auto' !== $receipt_page ) {
+			if ( $receipt_page ) {
 				return is_page( $receipt_page );
 			}
 
@@ -117,6 +167,7 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 		 * @since  1.6.55
 		 * @since  1.8.1 Removed check for block theme.
 		 * @version 1.8.9.1
+		 * @version 1.8.15.3 Treat an unresolvable static receipt page as 'auto'.
 		 *
 		 * @return boolean
 		 */
@@ -125,7 +176,7 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 				return true;
 			}
 
-			return 'auto' === charitable_get_option( 'donation_receipt_page', 'auto' );
+			return ! $this->get_static_receipt_page_id();
 		}
 
 		/**
@@ -169,7 +220,8 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 		/**
 		 * Get the content to display for the endpoint.
 		 *
-		 * @since  1.5.0
+		 * @since   1.5.0
+		 * @version 1.8.15.3 Treat an unresolvable static receipt page as 'auto'.
 		 *
 		 * @param  string $content The default content to display.
 		 * @return string
@@ -180,7 +232,7 @@ if ( ! class_exists( 'Charitable_Donation_Receipt_Endpoint' ) ) :
 			}
 
 			/* If we are NOT using the automatic option, this is a static page with the shortcode, so don't filter again. */
-			if ( 'auto' !== charitable_get_option( 'donation_receipt_page', 'auto' ) ) {
+			if ( $this->get_static_receipt_page_id() ) {
 				return $content;
 			}
 

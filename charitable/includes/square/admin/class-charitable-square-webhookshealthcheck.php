@@ -230,7 +230,7 @@ if ( ! class_exists( 'Charitable_Square_WebhooksHealthCheck' ) ) :
 						),
 					)
 				),
-				esc_url( charitable_utm_link( 'https://wpcharitable.com/docs/setting-up-square-webhooks/', 'Admin', 'Square Webhooks not active' ) )
+				esc_url( charitable_utm_link( 'https://www.wpcharitable.com/documentation/setting-up-square-webhooks/', 'Admin', 'Square Webhooks not active' ) )
 			);
 
 			// Use WordPress admin notices.
@@ -284,7 +284,7 @@ if ( ! class_exists( 'Charitable_Square_WebhooksHealthCheck' ) ) :
 					)
 				),
 				esc_url( admin_url( 'admin.php?page=charitable-settings&tab=gateways&group=gateways_square_core' ) ),
-				esc_url( charitable_utm_link( 'https://wpcharitable.com/docs/setting-up-square-webhooks/', 'Admin', 'Square Webhook Signing Secret Missing' ) )
+				esc_url( charitable_utm_link( 'https://www.wpcharitable.com/documentation/setting-up-square-webhooks/', 'Admin', 'Square Webhook Signing Secret Missing' ) )
 			);
 
 			?>

@@ -412,11 +412,85 @@ function charitable_ajax_get_donor_data() {
 		wp_send_json_error( 'nonce check failed', '403' );
 	}
 
-	$fields = array_key_exists( 'fields', $_POST ) ? $_POST['fields'] : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-	$donor  = new Charitable_Donor( $donor_id );
-	$data   = [];
+	/*
+	 * This returns donor meta for any donor ID, so it needs the capability that gates the
+	 * screens it serves, not just the nonce. The 'donor-select' nonce is only printed on
+	 * the admin donation form, so no lower-privileged role has been able to reach this in
+	 * practice, but a nonce proves where a request came from and never what the caller is
+	 * allowed to read.
+	 *
+	 * @since 1.8.15.3
+	 */
+	if ( ! current_user_can( 'edit_donations' ) ) {
+		wp_send_json_error( 'insufficient permissions', '403' );
+	}
+
+	/*
+	 * What this returns is donor contact detail, which the plugin treats as a separate
+	 * question from whether you may edit donations. The abilities layer already states the
+	 * rule -- edit_donations is enough to see that a donation exists and for how much; the
+	 * donor's contact details are not part of that -- and gates the equivalent REST data on
+	 * view_charitable_sensitive_data. Both stock roles bundle that capability with
+	 * edit_donations, so this is invisible on a default install and only bites on a
+	 * role-editor setup, which is precisely the configuration it exists for. Without it the
+	 * AJAX channel and the REST channel disagreed about who may read the same data.
+	 *
+	 * @since 1.8.15.3
+	 */
+	if ( ! current_user_can( 'view_charitable_sensitive_data' ) ) {
+		wp_send_json_error( 'insufficient permissions', '403' );
+	}
+
+	/*
+	 * donor_id arrives from the request and donor IDs are sequential, so without this a
+	 * caller could walk 1..N and harvest every donor's contact details. The form this
+	 * endpoint prefills already enforces the same rule twice -- it renders donor_id as a
+	 * hidden field pinned to the caller's own donor ID, and re-pins it on submission -- so
+	 * the endpoint behind it was the only part that would serve someone else's record.
+	 *
+	 * @since 1.8.15.3
+	 */
+	if ( ! current_user_can( 'edit_others_donations' ) ) {
+		$charitable_own_donor_id = charitable_get_user( get_current_user_id() )->get_donor_id();
+
+		if ( ! $charitable_own_donor_id || (int) $charitable_own_donor_id !== $donor_id ) {
+			wp_send_json_error( 'insufficient permissions', '403' );
+		}
+	}
+
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each entry is checked against an allowlist below.
+	$fields = array_key_exists( 'fields', $_POST ) && is_array( $_POST['fields'] ) ? wp_unslash( $_POST['fields'] ) : array();
+
+	/*
+	 * Only the donor profile fields this endpoint exists to prefill may be read.
+	 *
+	 * get_donor_meta() falls through to Charitable_User::__get(), which for a key it does
+	 * not map hands straight to WP_User::__get() and returns that column of wp_users as
+	 * loaded by SELECT *. The field names were taken from the request unchecked, so
+	 * `fields[]=user_pass` returned the donor's password hash, and `user_activation_key`
+	 * their password-reset token. The capability that reaches this endpoint,
+	 * 'edit_donations', belongs to both administrator and Charitable's own Campaign Manager
+	 * role, so a Campaign Manager could read the hash and reset token of any donor with a
+	 * linked account -- the site owner included, if they have ever donated.
+	 *
+	 * The allowlist is the shorthand donor keys plus first_name, last_name and donor_id,
+	 * which covers what the admin donation form collects from #charitable-user-fields-wrap.
+	 * A capability check alone was not enough: it establishes who is asking, never which
+	 * columns they may name.
+	 *
+	 * @since 1.8.15.3
+	 */
+	$allowed_fields = charitable_get_ajax_donor_data_allowed_fields();
+
+	$donor = new Charitable_Donor( $donor_id );
+	$data  = [];
 
 	foreach ( $fields as $field ) {
+		/* A nested array here used to be an illegal offset, which is a fatal on PHP 8. */
+		if ( ! is_string( $field ) || ! in_array( $field, $allowed_fields, true ) ) {
+			continue;
+		}
+
 		$data[ $field ] = $donor->get_donor_meta( $field );
 	}
 

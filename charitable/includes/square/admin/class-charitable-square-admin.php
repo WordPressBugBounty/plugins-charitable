@@ -181,7 +181,7 @@ if ( ! class_exists( 'Charitable_Square_Admin' ) ) :
 						)
 					),
 					esc_url( self::SQUARE_APPS_URL ),
-					esc_url( charitable_utm_link( 'https://wpcharitable.com/docs/setting-up-square-webhooks/', 'Settings - Payments', 'Square Webhooks Documentation Modal' ) )
+					esc_url( charitable_utm_link( 'https://www.wpcharitable.com/documentation/setting-up-square-webhooks/', 'Settings - Payments', 'Square Webhooks Documentation Modal' ) )
 				),
 
 				'webhook_token_placeholder'  => esc_html__( 'Personal Access Token', 'charitable' ),

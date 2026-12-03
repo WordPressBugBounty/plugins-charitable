@@ -202,13 +202,32 @@ if ( ! class_exists( 'Charitable_Square_Connection' ) ) :
 		 * Save connection data into DB.
 		 *
 		 * @since 1.8.7
+		 * @version 1.8.15.3 Merge into the stored mode settings instead of replacing them.
 		 */
 		public function save() {
 			global $wpdb;
 
 			$settings = get_option( 'charitable_settings' );
+			if ( ! is_array( $settings ) ) {
+				$settings = array();
+			}
+			if ( ! isset( $settings['gateways_square'] ) || ! is_array( $settings['gateways_square'] ) ) {
+				$settings['gateways_square'] = array();
+			}
 
-			$settings['gateways_square'][ $this->get_mode() ] = $this->get_data();
+			/*
+			 * gateways_square[ mode ] also holds settings that are not part of the
+			 * connection, such as the webhook Signature Key (webhooks-secret) and
+			 * location_id. Replacing the whole array wiped them every time the
+			 * connection was saved: on the daily token refresh, and whenever the
+			 * cached business locations expired and were fetched again. Merge the
+			 * connection fields over what is stored instead.
+			 */
+			$existing = ( isset( $settings['gateways_square'][ $this->get_mode() ] ) && is_array( $settings['gateways_square'][ $this->get_mode() ] ) )
+				? $settings['gateways_square'][ $this->get_mode() ]
+				: array();
+
+			$settings['gateways_square'][ $this->get_mode() ] = array_merge( $existing, $this->get_data() );
 
 			$data = array(
 				'option_value' => maybe_serialize( $settings ),

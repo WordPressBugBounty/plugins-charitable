@@ -521,6 +521,24 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 				$submitted['user_pass_repeat']
 			);
 
+			/*
+			 * An identity field that was not submitted cannot have been validated.
+			 *
+			 * The checks below read $_POST while the write at the end of this method uses
+			 * $submitted, which has already been through the charitable_profile_update_values
+			 * filter. A callback on that filter could therefore introduce a password or email
+			 * address that is_changing_password() and is_changing_email() never see, and it
+			 * would be written without ever being validated. Nothing in Lite does this, but
+			 * the filter is public and addons hook it.
+			 *
+			 * @since 1.8.15.3
+			 */
+			foreach ( array( 'user_pass', 'user_email' ) as $charitable_identity_field ) {
+				if ( ! isset( $_POST[ $charitable_identity_field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+					unset( $submitted[ $charitable_identity_field ] );
+				}
+			}
+
 			$valid = $form->check_required_fields( $fields );
 
 			if ( $valid && $form->is_changing_password() ) {
@@ -548,35 +566,77 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 		 * @return boolean
 		 */
 		public function is_changing_password() {
-			if ( ! isset( $_POST['user_pass'] ) || empty( $_POST['user_pass'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-				return false;
-			}
-
-			if ( ! isset( $_POST['current_pass'] ) || empty( $_POST['current_pass'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-				return false;
-			}
-
-			return true;
+			/*
+			 * Whether a password change is being attempted is decided by the new password
+			 * alone. This used to also return false when current_pass was empty, which meant
+			 * an omitted current password skipped validate_password_change() entirely -- and
+			 * update_profile() still passed user_pass through to wp_update_user(), so the
+			 * password changed with no identity check at all. The current password is a
+			 * requirement of the change, so it is validated below rather than used to decide
+			 * whether to validate.
+			 *
+			 * @since 1.8.15.3 No longer short-circuits on a missing current password.
+			 */
+			return isset( $_POST['user_pass'] ) && '' !== (string) $_POST['user_pass']; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		}
 
 		/**
 		 * Changes a password if the current password is correct and the repeat matches the new password.
 		 *
 		 * @since  1.4.0
+		 * @version 1.8.15.3 A missing current password is refused rather than skipped.
 		 *
 		 * @return boolean
 		 */
 		public function validate_password_change() {
+			/*
+			 * Deliberately NOT wp_unslash()'d.
+			 *
+			 * wp_magic_quotes() slashes $_POST, and WordPress hashes the slashed string:
+			 * edit_user() does `trim( $_POST['pass1'] )` and wp_signon() does
+			 * `$_POST['pwd']`, both raw, and wp_update_user() hashes what it is handed.
+			 * Core only ever unslashes a password to reject backslashes. So the stored
+			 * hash is over the slashed form, and unslashing here before comparing made
+			 * wp_check_password() fail for every password containing a quote or a
+			 * backslash -- locking that donor out of changing their password or email
+			 * through this form permanently, since a password set here would be stored
+			 * slashed too.
+			 *
+			 * @since 1.8.15.3
+			 */
+			$current_pass = isset( $_POST['current_pass'] ) ? (string) $_POST['current_pass'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+			/* The current password must be supplied. */
+			if ( '' === $current_pass ) {
+				charitable_get_notices()->add_error( __( 'Your current password is required to change your password.', 'charitable' ) );
+				return false;
+			}
+
 			/* The current password must be correct. */
-			if ( false == wp_check_password( $_POST['current_pass'], $this->get_user()->user_pass ) ) { // phpcs:ignore
+			if ( ! wp_check_password( $current_pass, $this->get_user()->user_pass ) ) {
 				charitable_get_notices()->add_error( __( 'Current password is incorrect.', 'charitable' ) );
 				return false;
 			}
 
 			/* The new password must match the repeat (if set). */
-			if ( isset( $_POST['user_pass_repeat'] ) && $_POST['user_pass_repeat'] != $_POST['user_pass'] ) { // phpcs:ignore
-				charitable_get_notices()->add_error( __( 'New passwords did not match.', 'charitable' ) );
-				return false;
+			if ( isset( $_POST['user_pass_repeat'] ) ) {
+				// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				$charitable_repeat_pass = $_POST['user_pass_repeat'];
+				$charitable_new_pass    = isset( $_POST['user_pass'] ) ? $_POST['user_pass'] : '';
+				// phpcs:enable
+
+				/*
+				 * Strict, and both must be strings. Under the previous loose !=, '1e3'
+				 * and '1000' compared equal numerically, so a mismatched pair passed and
+				 * the donor got a password they never typed. An array for either value
+				 * fails here rather than being cast.
+				 */
+				if ( ! is_string( $charitable_repeat_pass )
+					|| ! is_string( $charitable_new_pass )
+					|| $charitable_repeat_pass !== $charitable_new_pass ) {
+					charitable_get_notices()->add_error( __( 'New passwords did not match.', 'charitable' ) );
+					return false;
+				}
 			}
 
 			return true;
@@ -590,15 +650,32 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 		 * @return boolean
 		 */
 		public function is_changing_email() {
-			if ( ! isset( $_POST['user_email'] ) || empty( $_POST['user_email'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:disable WordPress.Security.NonceVerification.Missing
+			if ( ! isset( $_POST['user_email'] ) || empty( $_POST['user_email'] ) ) {
 				return false;
 			}
 
-			if ( ! isset( $_POST['current_email'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-				return $_POST['user_email'] !== $this->get_user()->get_email(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			}
+			$submitted = sanitize_email( wp_unslash( $_POST['user_email'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
-			return $_POST['user_email'] !== $_POST['current_email']; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			/*
+			 * Compare against the address actually stored for the account.
+			 *
+			 * This used to compare user_email against the current_email hidden field, so both
+			 * sides of the comparison came from the request. Submitting the two as equal made
+			 * this return false, validate_email_change() never ran, and the "this email address
+			 * is already in use" check was skipped -- which let an account be repointed at an
+			 * existing guest donor's address. Because is_from_current_user() treats a verified
+			 * address as proof of identity, that handed over the donor's donations and the
+			 * personal details stored against them.
+			 *
+			 * wp_users.user_email is the right side of the comparison, not get_email(), which
+			 * returns the linked donor record's address when one exists. user_email is what
+			 * is_from_current_user() compares, so it is what has to be guarded here.
+			 *
+			 * @since 1.8.15.3 No longer trusts the submitted current_email field.
+			 */
+			return $submitted !== $this->get_user()->user_email;
 		}
 
 		/**
@@ -615,6 +692,29 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 			if ( empty( $user_email ) ) {
+				return false;
+			}
+
+			/*
+			 * Changing the address a donation receipt and a password reset are sent to is a
+			 * change of identity, so it requires the current password. Without this, anyone
+			 * holding a donor's session -- a shared or unattended browser, a stolen cookie --
+			 * can repoint the account at an address they control and then take it over
+			 * permanently through a password reset.
+			 *
+			 * WordPress core protects its own profile screen by emailing a confirmation link
+			 * to the new address. That proves the new address exists, not that the person
+			 * asking is the account holder, so it does not close this. The password does.
+			 *
+			 * @since 1.8.15.3
+			 */
+			// Not wp_unslash()'d, for the reason given in validate_password_change().
+			$current_pass = isset( $_POST['current_pass'] ) ? (string) $_POST['current_pass'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+			if ( '' === $current_pass || ! wp_check_password( $current_pass, $this->get_user()->user_pass ) ) {
+				charitable_get_notices()->add_error(
+					__( 'Your current password is required to change your email address.', 'charitable' )
+				);
 				return false;
 			}
 

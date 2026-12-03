@@ -876,6 +876,26 @@ if ( ! class_exists( 'Charitable_Donation_Form' ) ) :
 				charitable_log_form_error( 'validation_failure', 'zero_amount_not_permitted', $context );
 
 				$ret = false;
+			} elseif ( ! $this->is_amount_selection_permitted( $submitted, $amount ) ) {
+				charitable_get_notices()->add_error( __( 'Please choose one of the suggested donation amounts.', 'charitable' ) );
+
+				$context = array(
+					'campaign_id' => $submitted['campaign_id'],
+					'amount'      => $amount,
+					'gateway'     => $this->get_submitted_value( 'gateway' ),
+				);
+				charitable_log_form_error( 'validation_failure', 'custom_amount_not_permitted', $context );
+
+				/**
+				 * Fires when a custom amount is refused because the campaign does not accept one.
+				 *
+				 * @since 1.8.15.3
+				 *
+				 * @param int $campaign_id The campaign ID.
+				 */
+				do_action( 'charitable_donation_form_custom_amount_refused', (int) $submitted['campaign_id'] );
+
+				$ret = false;
 			}
 
 			/**
@@ -887,6 +907,222 @@ if ( ! class_exists( 'Charitable_Donation_Form' ) ) :
 			 * @param Charitable_Donation_Form $form This instance of `Charitable_Donation_Form`.
 			 */
 			return apply_filters( 'charitable_validate_donation_form_submission_amount_check', $ret, $this );
+		}
+
+		/**
+		 * Whether the submitted one-time amount is allowed by the campaign's
+		 * "Allow Custom Donations" setting.
+		 *
+		 * Turning custom donations off only removed the custom amount box from
+		 * the form, so a submission that posted a custom amount anyway (card
+		 * testing bots post the form directly) was still accepted. When custom
+		 * donations are off, a one-time donation must now be one of the
+		 * campaign's suggested amounts.
+		 *
+		 * Deliberately narrow, so no legitimate donation is turned away:
+		 * campaigns with no suggested amounts, zero amounts (left to the
+		 * existing checks), add-ons that render their own amount field and
+		 * genuine recurring donations are left alone. When an add-on converts
+		 * the submitted amount between currencies, only an explicit custom
+		 * selection is refused.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @param array        $submitted Submitted values.
+		 * @param float|string $amount    The submitted amount.
+		 * @return boolean
+		 */
+		public function is_amount_selection_permitted( $submitted, $amount ) {
+			$campaign_id = isset( $submitted['campaign_id'] ) ? absint( $submitted['campaign_id'] ) : 0;
+			$campaign    = $campaign_id ? charitable_get_campaign( $campaign_id ) : false;
+
+			/**
+			 * Filter whether a campaign's "Allow Custom Donations" setting is
+			 * enforced when the donation is submitted.
+			 *
+			 * @since 1.8.15.3
+			 *
+			 * @param boolean                  $enforce     Default true.
+			 * @param int                      $campaign_id The campaign ID.
+			 * @param Charitable_Donation_Form $form        This form.
+			 */
+			if ( ! $campaign || ! apply_filters( 'charitable_enforce_campaign_custom_amount_setting', true, $campaign_id, $this ) ) {
+				return true;
+			}
+
+			/**
+			 * Filter whether custom amounts are accepted for this submission.
+			 *
+			 * Defaults to the campaign's "Allow Custom Donations" setting.
+			 *
+			 * @since 1.8.15.3
+			 *
+			 * @param boolean                  $allow       Whether custom amounts are accepted.
+			 * @param int                      $campaign_id The campaign ID.
+			 * @param Charitable_Donation_Form $form        This form.
+			 */
+			if ( apply_filters( 'charitable_donation_form_accepts_custom_amount', (bool) $campaign->get( 'allow_custom_donations' ), $campaign_id, $this ) ) {
+				return true;
+			}
+
+			/*
+			 * An add-on that renders its own amount field supplies amounts the
+			 * campaign's suggestions do not list, so it is left to that add-on.
+			 */
+			if ( ! apply_filters( 'charitable_donation_form_render_default_amount_field', true, $campaign ) ) {
+				return true;
+			}
+
+			$selection = isset( $_POST['donation_amount'] ) ? sanitize_text_field( wp_unslash( $_POST['donation_amount'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+			/*
+			 * Compare what the donor posted, not the amount after the
+			 * charitable_donation_form_amount filter: add-ons such as Events
+			 * replace it with a computed total that is never a preset.
+			 */
+			$posted = self::get_posted_amount( $selection );
+
+			$amounts = self::parse_suggested_amounts( $campaign->get_suggested_donations() );
+
+			/*
+			 * A recurring donation the Recurring add-on will process. Its own
+			 * presets count as well as the one-time ones, and its custom option
+			 * ('recurring-custom') is only accepted when the campaign allows
+			 * custom recurring amounts. A recurring_donation value the add-on
+			 * does not accept, or one posted without the add-on, is checked as a
+			 * one-time donation, so it cannot be used to skip this check.
+			 */
+			if ( self::is_recurring_submission() ) {
+				if ( 'custom' === $selection ) {
+					return false;
+				}
+
+				if ( 'recurring-custom' === $selection ) {
+					/**
+					 * Filter whether a custom recurring amount is accepted for this submission.
+					 *
+					 * @since 1.8.15.3
+					 *
+					 * @param boolean                  $allow       Defaults to the campaign's setting.
+					 * @param int                      $campaign_id The campaign ID.
+					 * @param Charitable_Donation_Form $form        This form.
+					 */
+					return (bool) apply_filters( 'charitable_donation_form_accepts_custom_recurring_amount', (bool) $campaign->get( 'allow_custom_recurring_donations' ), $campaign_id, $this );
+				}
+
+				$amounts = array_merge( $amounts, self::parse_suggested_amounts( $campaign->get( 'suggested_recurring_donations' ) ) );
+			}
+
+			if ( empty( $amounts ) ) {
+				return true;
+			}
+
+			if ( 'custom' === $selection ) {
+				return false;
+			}
+
+			if ( has_filter( 'charitable_donation_amount_for_min_max_validation' ) ) {
+				return true;
+			}
+
+			if ( $posted <= 0 ) {
+				return true;
+			}
+
+			foreach ( $amounts as $permitted ) {
+				if ( abs( $permitted - $posted ) < 0.005 ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * The amount the donor posted, before any add-on filters it.
+		 *
+		 * Parsed with the site's currency format, so any trailing letters or
+		 * symbols are stripped ("7.31x" reads as 7.31) rather than letting a
+		 * malformed value through as zero.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @param  string $selection The posted donation_amount.
+		 * @return float
+		 */
+		public static function get_posted_amount( $selection ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Missing
+			if ( 'custom' === $selection || '' === $selection ) {
+				$value = isset( $_POST['custom_donation_amount'] ) ? sanitize_text_field( wp_unslash( $_POST['custom_donation_amount'] ) ) : '';
+			} elseif ( 'recurring-custom' === $selection ) {
+				$value = isset( $_POST['custom_recurring_donation_amount'] ) ? sanitize_text_field( wp_unslash( $_POST['custom_recurring_donation_amount'] ) ) : '';
+				if ( '' === $value && isset( $_POST['custom_donation_amount'] ) ) {
+					$value = sanitize_text_field( wp_unslash( $_POST['custom_donation_amount'] ) );
+				}
+			} else {
+				$value = $selection;
+			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+			return '' === $value ? 0.0 : (float) charitable_sanitize_amount( (string) $value );
+		}
+
+		/**
+		 * Suggested amounts parsed the way the donation form renders them
+		 * (sanitize_database_amount() then the site's own format), so
+		 * comma-decimal sites compare like with like: a stored 12.5 must
+		 * match a posted "12,50", not be read as 125.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @param  mixed $suggestions Suggested donations.
+		 * @return float[]
+		 */
+		public static function parse_suggested_amounts( $suggestions ) {
+			$amounts  = array();
+			$currency = charitable_get_currency_helper();
+
+			foreach ( (array) $suggestions as $suggestion ) {
+				if ( ! is_array( $suggestion ) || ! isset( $suggestion['amount'] ) || ! is_scalar( $suggestion['amount'] ) || '' === $suggestion['amount'] ) {
+					continue;
+				}
+
+				$value = (float) charitable_sanitize_amount( (string) $currency->sanitize_database_amount( $suggestion['amount'] ) );
+				if ( $value > 0 ) {
+					$amounts[] = $value;
+				}
+			}
+
+			return $amounts;
+		}
+
+		/**
+		 * Whether the submission is a recurring donation the Recurring add-on
+		 * will actually process as recurring.
+		 *
+		 * @since 1.8.15.3
+		 *
+		 * @return boolean
+		 */
+		public static function is_recurring_submission() {
+			$period = isset( $_POST['recurring_donation'] ) ? sanitize_text_field( wp_unslash( $_POST['recurring_donation'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+			if ( in_array( $period, array( '', 'once', 'no' ), true ) ) {
+				return false;
+			}
+
+			$valid = function_exists( 'charitable_recurring_is_valid_donation_period' ) && charitable_recurring_is_valid_donation_period( $period );
+
+			/**
+			 * Filter whether a submission counts as a recurring donation for the
+			 * custom-amount check.
+			 *
+			 * @since 1.8.15.3
+			 *
+			 * @param boolean $valid  Whether the Recurring add-on accepts the period.
+			 * @param string  $period The posted recurring_donation value.
+			 */
+			return (bool) apply_filters( 'charitable_donation_form_is_recurring_submission', $valid, $period );
 		}
 
 		/**
@@ -1308,7 +1544,16 @@ if ( ! class_exists( 'Charitable_Donation_Form' ) ) :
 			 * With Recurring Donations, it's possible that amount might be 'recurring-custom',
 			 * which should not be sanitized.
 			 */
-			if ( ! is_string( $amount ) || ! preg_match( '/[A-Za-z]/', $amount ) ) {
+			/*
+			 * Sanitize unless it is a Recurring Donations token such as
+			 * 'recurring-custom'. This skipped any value containing a letter,
+			 * so "7.31x" (or a currency-formatted "R55.00") was passed on
+			 * unsanitized: it then skipped the minimum check on PHP 8 and was
+			 * saved as 7.31. Matches Charitable Pro since 1.8.13.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( ! is_string( $amount ) || ! preg_match( '/^recurring-/', $amount ) ) {
 				$amount = charitable_get_currency_helper()->sanitize_monetary_amount( (string) $amount );
 			}
 

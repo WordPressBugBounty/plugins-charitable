@@ -105,6 +105,33 @@ add_action( 'charitable_process_ipn_paypal', array( 'Charitable_Gateway_Paypal',
 add_action( 'charitable_paypal_web_accept', array( 'Charitable_Gateway_Paypal', 'process_web_accept' ), 10, 2 );
 
 /**
+ * Warn in the admin while PayPal IPN verification is switched off.
+ *
+ * Registered against an instance, not the class name: charitable_filter_admin_notices()
+ * drops any admin_notices callback on a Charitable screen whose object class (or hook id)
+ * does not contain a lowercase "charitable", so a static callback would be hidden on
+ * exactly the screens this notice needs to reach.
+ *
+ * @see Charitable_Gateway_Paypal::ipn_verification_disabled_notice
+ */
+if ( is_admin() ) {
+	/*
+	 * The instance is built on `admin_init`, not here. This file is required while the
+	 * plugin is still being included -- before `plugins_loaded`, and so before
+	 * Charitable_i18n loads the text domain -- and Charitable_Gateway_Paypal::__construct()
+	 * calls __(). Constructing it at file scope therefore tripped WordPress 6.7+'s
+	 * "Translation loading for the charitable domain was triggered too early" notice on
+	 * every admin page load.
+	 */
+	add_action(
+		'admin_init',
+		function () {
+			add_action( 'admin_notices', array( new Charitable_Gateway_Paypal(), 'ipn_verification_disabled_notice' ) );
+		}
+	);
+}
+
+/**
  * Handle PayPal refund.
  *
  * @see Charitable_Gateway_Paypal::process_refund

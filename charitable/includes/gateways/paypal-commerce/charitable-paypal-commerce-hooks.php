@@ -717,7 +717,22 @@ function charitable_paypal_commerce_ajax_create_order() {
 
 	$amount      = isset( $_POST['amount'] ) ? floatval( $_POST['amount'] ) : 0;
 	$campaign_id = isset( $_POST['campaign_id'] ) ? absint( $_POST['campaign_id'] ) : 0;
-	$currency    = isset( $_POST['currency'] ) ? sanitize_text_field( $_POST['currency'] ) : charitable_get_currency();
+
+	/*
+	 * The currency is the site's, never the caller's.
+	 *
+	 * This used to take $_POST['currency'] as submitted, so a donor could ask PayPal to
+	 * charge a different currency than the site runs in while the donation was still
+	 * recorded as that many units -- paying 25 in a weak currency and being credited 25
+	 * towards a campaign denominated in a strong one. Charitable has a single site
+	 * currency, the script that posts this field is localised with charitable_get_currency()
+	 * (see the enqueue above), and create_order() elsewhere in this gateway already uses
+	 * charitable_get_currency() directly, so ignoring the submitted value changes nothing
+	 * for a genuine donor.
+	 *
+	 * @since 1.8.15.3
+	 */
+	$currency = charitable_get_currency();
 
 	$form_data       = isset( $_POST['form_data'] ) ? wp_unslash( $_POST['form_data'] ) : '';
 	$payment_method  = isset( $_POST['payment_method'] ) ? sanitize_text_field( $_POST['payment_method'] ) : 'paypal';

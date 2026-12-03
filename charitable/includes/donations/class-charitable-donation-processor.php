@@ -968,13 +968,32 @@ if ( ! class_exists( 'Charitable_Donation_Processor' ) ) :
 		/**
 		 * Return the URL that the donor should be redirected to.
 		 *
-		 * @since  1.3.0
+		 * @since 1.3.0
 		 *
 		 * @param  mixed $gateway_processing The result of the gateway processing.
 		 * @return string
 		 */
 		private function get_redirection_after_gateway_processing( $gateway_processing ) {
 			if ( false == $gateway_processing ) { // phpcs:ignore
+
+				/*
+				 * This is the "processing failed" branch, and the donor must go back
+				 * to the donation form: redirect_after_gateway_processing() has just
+				 * queued the error notices in the session for that page to render.
+				 *
+				 * wp_get_referer() is false on a normal submit, because the donation
+				 * form posts to its own URL (no action attribute) and so the
+				 * _wp_http_referer it carries matches REQUEST_URI. add_query_arg()
+				 * then falls back to REQUEST_URI, which IS the donation page. That
+				 * implicit fallback is load-bearing here, not a bug.
+				 *
+				 * Do not "harden" it into the receipt URL: this branch is
+				 * unreachable from the AJAX handler, which calls this method only
+				 * after donation_processed_successfully() (and a false result is
+				 * never successful), so REQUEST_URI is never admin-ajax.php here.
+				 * Sending a failed donation to the receipt page throws the donor off
+				 * the form and hides the errors.
+				 */
 				$redirect_url = esc_url( add_query_arg( array( 'donation_id' => $this->donation_id ), wp_get_referer() ) );
 			} elseif ( is_array( $gateway_processing ) && isset( $gateway_processing['redirect'] ) ) {
 				$redirect_url = $gateway_processing['redirect'];

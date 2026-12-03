@@ -689,13 +689,101 @@ if ( ! class_exists( 'Charitable_Stripe_Webhook_Processor' ) ) :
 				return __( 'Donation Webhook: Missing payment intent', 'charitable' );
 			}
 
-			/* Mark the donation as complete. */
 			$donation = new Charitable_Donation( $donation_id );
+			$log      = new Charitable_Stripe_Donation_Log( $donation );
+
+			/*
+			 * A completed Checkout Session does not mean the money arrived.
+			 *
+			 * Stripe sets payment_status to 'unpaid' when the session used a
+			 * delayed-notification payment method -- ACH Direct Debit, SEPA, Bacs, Boleto and
+			 * friends -- where completing checkout and settling the payment are days apart.
+			 * This handler read none of that and marked the donation Paid regardless, so such
+			 * a donation was receipted and counted towards the campaign before any money moved,
+			 * and only flipped to Failed later if the payment eventually failed.
+			 *
+			 * Charitable pins payment_method_types to 'card' when it creates the session, and
+			 * cards settle at completion, so a stock install never reaches this. A site adding
+			 * a delayed method through the charitable_stripe_payment_method_types filter does.
+			 *
+			 * Only a positively non-paid status downgrades the donation; an absent field is
+			 * left to the existing behaviour so no genuine payment regresses on a payload that
+			 * does not carry it. The payment_intent.succeeded webhook completes the donation
+			 * when the money actually arrives.
+			 *
+			 * @since 1.8.15.3
+			 */
+			$payment_status = isset( $session->payment_status ) ? (string) $session->payment_status : '';
+
+			if ( '' !== $payment_status && ! in_array( $payment_status, array( 'paid', 'no_payment_required' ), true ) ) {
+
+				/*
+				 * Never walk a completed donation backwards. Stripe does not guarantee event
+				 * order and retries undelivered events for days, so a session event can arrive
+				 * or be retried after payment_intent.succeeded has already completed the
+				 * donation. It still carries the session's original "unpaid" snapshot, and
+				 * downgrading on that would un-pay a donation that really was paid.
+				 *
+				 * @since 1.8.15.3
+				 */
+				/*
+				 * An allowlist, not a deny-list. Only a donation that is still awaiting its
+				 * outcome may be moved to pending. Naming 'charitable-completed' alone let
+				 * every other settled state fall through: a refunded, cancelled or failed
+				 * donation was walked back to pending by a retried session event carrying
+				 * its original "unpaid" snapshot, erasing a refund or a recorded failure.
+				 *
+				 * @since 1.8.15.3
+				 */
+				if ( ! in_array( $donation->get_status(), array( 'charitable-pending', 'charitable-preapproved' ), true ) ) {
+					return __( 'Session Webhook: Donation already settled, session payment status ignored', 'charitable' );
+				}
+
+				$donation->update_status( 'charitable-pending' );
+
+				$donation->log()->add(
+					sprintf(
+						/* translators: %s: Stripe payment status */
+						__( 'Stripe Checkout session completed with payment status "%s". The donation stays pending until the payment succeeds.', 'charitable' ),
+						esc_html( $payment_status )
+					)
+				);
+
+				$log->log_payment_intent( $session->payment_intent );
+
+				return __( 'Session Webhook: Donation left pending, the session was not paid', 'charitable' );
+			}
+
+			/*
+			 * Record a mismatch between the session CURRENCY and the donation.
+			 *
+			 * Currency only -- the session total is deliberately not compared. The session is
+			 * created server-side from the donation's own line items and is pinned to it by
+			 * the _stripe_session_id check above, so there is no request an attacker can make
+			 * that changes either value. A mismatch therefore means something upstream is
+			 * wrong rather than something hostile, and is logged for diagnosis rather than
+			 * used to refuse the donation -- failing a genuinely paid donation on a rounding
+			 * or zero-decimal discrepancy would be worse than the thing it guards, and an
+			 * amount comparison would have to reproduce the zero-decimal branch exactly to
+			 * avoid doing so.
+			 *
+			 * @since 1.8.15.3
+			 */
+			if ( isset( $session->currency ) && strtoupper( (string) $session->currency ) !== strtoupper( $donation->get_currency() ) ) {
+				$donation->log()->add(
+					sprintf(
+						/* translators: 1: session currency, 2: donation currency */
+						__( 'Stripe Checkout session currency (%1$s) does not match the donation currency (%2$s).', 'charitable' ),
+						esc_html( strtoupper( (string) $session->currency ) ),
+						esc_html( strtoupper( $donation->get_currency() ) )
+					)
+				);
+			}
+
+			/* Mark the donation as complete. */
 			$donation->update_status( 'charitable-completed' );
 
 			/* Log the Payment Intent to the session. */
-			$log = new Charitable_Stripe_Donation_Log( $donation );
-
 			if ( $this->is_connect_webhook_for_connected_account() ) {
 				$log->log_connected_account( $this->event->account );
 				$log->log_connect_details_with_payment_intent_id( $session->payment_intent, $this->get_options() );
