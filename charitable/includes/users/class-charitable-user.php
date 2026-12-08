@@ -993,9 +993,30 @@ if ( ! class_exists( 'Charitable_User' ) ) :
 
 			/* Insert the user */
 			if ( 0 === $this->ID ) {
-
-				if ( ! isset( $values['user_pass'] ) || strlen( $values['user_pass'] ) == 0 ) {
-					charitable_get_notices()->add_error( '<strong>ERROR:</strong> Password field is required.' );
+				/*
+				 * A password WordPress itself treats as empty must be refused here.
+				 *
+				 * strlen() === 0 is not the same test core applies. wp_insert_user()
+				 * guards the insert with empty( $userdata['user_pass'] ), and '0' is
+				 * falsy in PHP, so a password of "0" passed this check (strlen 1) and
+				 * then reached core, which raised _doing_it_wrong(), replaced the value
+				 * with '' and stored a hash of the empty string. Measured on 6.9: the
+				 * account was created, wp_check_password( '0', $hash ) was false and
+				 * wp_check_password( '', $hash ) was true -- and core refuses an empty
+				 * password at login (empty_password), so the account could never be
+				 * signed into at all. The signon() call below then failed and this
+				 * method returned false, leaving the donor an orphaned, unusable
+				 * account and, from the donation form, a lost donation.
+				 *
+				 * empty() rather than '' === matches core's own test exactly, so
+				 * anything core would silently drop is rejected with a visible error
+				 * instead. The string is also translated now; it was the only
+				 * user-facing error in this class that was not.
+				 *
+				 * @since 1.8.15.4
+				 */
+				if ( ! isset( $values['user_pass'] ) || ! is_string( $values['user_pass'] ) || empty( $values['user_pass'] ) ) {
+					charitable_get_notices()->add_error( __( '<strong>ERROR:</strong> Password field is required.', 'charitable' ) );
 					return false;
 				}
 
@@ -1037,6 +1058,54 @@ if ( ! class_exists( 'Charitable_User' ) ) :
 				do_action( 'charitable_after_insert_user', $user_id, $values );
 
 			} else {
+				/*
+				 * The same empty() trap on the update path, where it is quieter.
+				 *
+				 * wp_update_user() only hashes a new password when
+				 * ! empty( $userdata['user_pass'] ), and wp_insert_user()'s update branch
+				 * falls back to $old_user_data->user_pass for the same reason. A password
+				 * of "0" therefore left the old password in place and still returned the
+				 * user ID, so update_profile() read that as success and the donor was told
+				 * their profile had been saved. Measured on 6.9: hash unchanged,
+				 * wp_update_user() returned the user ID, and the previous password still
+				 * authenticated. The donor then believed their password was "0" and could
+				 * not sign in with it -- core refuses "0" at login as an empty password too.
+				 *
+				 * Unsetting rather than failing the whole update: every other field in this
+				 * submission is valid and was already validated.
+				 *
+				 * A blank string is NOT an error, and must stay silent. The profile form
+				 * posts user_pass= on every save whether or not the donor touched the
+				 * password boxes, user_pass is a core key, and the identity-field loop in
+				 * Charitable_Profile_Form::update_profile() only drops it when $_POST has
+				 * no user_pass at all -- not when it is empty. So '' reaches this guard on
+				 * every ordinary profile save, and treating it as falsy showed every donor
+				 * "the password you entered cannot be used" for a password they never
+				 * entered. An empty box means "leave unchanged", exactly as core treats it.
+				 *
+				 * Only a value that is non-empty to a human but falsy to PHP ("0") or not a
+				 * string at all gets the error, because those are the ones a donor did type
+				 * and did expect to take effect.
+				 *
+				 * check_required_fields() now enforces the minimum length, which catches
+				 * "0" long before this point on all of Charitable's own forms. This stays
+				 * because charitable_minimum_password_length is filterable down to 1,
+				 * update_profile() falls back to raw $_POST when called with no arguments,
+				 * and create_profile()/update_profile() are public API an addon can call
+				 * without going through a form at all.
+				 *
+				 * @since 1.8.15.4
+				 */
+				if ( array_key_exists( 'user_pass', $values ) && ( ! is_string( $values['user_pass'] ) || empty( $values['user_pass'] ) ) ) {
+					$charitable_pass_left_blank = is_string( $values['user_pass'] ) && '' === $values['user_pass'];
+
+					unset( $values['user_pass'] );
+
+					if ( ! $charitable_pass_left_blank ) {
+						charitable_get_notices()->add_error( __( 'Your password was not changed, because the password you entered cannot be used. Please choose a different one.', 'charitable' ) );
+					}
+				}
+
 				$values['ID'] = $this->ID;
 				$user_id      = wp_update_user( $values );
 

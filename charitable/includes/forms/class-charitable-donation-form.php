@@ -1538,22 +1538,44 @@ if ( ! class_exists( 'Charitable_Donation_Form' ) ) :
 			}
 			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
-			/**
-			 * Only sanitize the amount if it's a number (no letters).
-			 *
-			 * With Recurring Donations, it's possible that amount might be 'recurring-custom',
-			 * which should not be sanitized.
-			 */
 			/*
-			 * Sanitize unless it is a Recurring Donations token such as
-			 * 'recurring-custom'. This skipped any value containing a letter,
-			 * so "7.31x" (or a currency-formatted "R55.00") was passed on
-			 * unsanitized: it then skipped the minimum check on PHP 8 and was
-			 * saved as 7.31. Matches Charitable Pro since 1.8.13.
+			 * Sanitize unless the value is the one Recurring Donations token that is
+			 * legal here.
 			 *
-			 * @since 1.8.15.3
+			 * 1.8.15.3 narrowed this from "contains a letter" to "starts with
+			 * recurring-", because the old test let "7.31x" (or a currency-formatted
+			 * "R55.00") through unsanitized, skipping the minimum check on PHP 8 and
+			 * saving as 7.31.
+			 *
+			 * The prefix was still wider than the data. 'recurring-custom' is the only
+			 * value this can legitimately be -- it is the only non-numeric
+			 * donation_amount the Recurring Donations addon ever submits (its
+			 * recurring-donation-amount-list.php template, and the comparison in
+			 * charitable-recurring.js), and the only one this class accepts, at
+			 * lines 1000 and 1057. Anything else beginning with "recurring-" was
+			 * attacker-chosen text that bypassed sanitize_monetary_amount()
+			 * entirely, so the test is now the exact value.
+			 *
+			 * Matching the token is still not enough on its own. Lite does not ship
+			 * Recurring Donations, so there 'recurring-custom' has no legitimate
+			 * meaning at all, and letting it through returned the raw string. That
+			 * string then walked straight past validate_amount(): PHP 8 compares
+			 * 'recurring-custom' to a numeric minimum as strings, so
+			 * $amount < $minimum is false, and
+			 * charitable_donation_amount_is_zero_without_minimum() only fires when no
+			 * minimum is set -- so a campaign WITH a minimum accepted it and stored
+			 * 0.0000. The token is therefore honoured only when the submission really
+			 * is a recurring one, which is_recurring_submission() answers and which is
+			 * false whenever the addon is absent.
+			 *
+			 * @since   1.8.15.3
+			 * @version 1.8.15.4 Matches the exact token, and only for a recurring submission.
 			 */
-			if ( ! is_string( $amount ) || ! preg_match( '/^recurring-/', $amount ) ) {
+			$charitable_is_recurring_token = is_string( $amount )
+				&& 'recurring-custom' === $amount
+				&& self::is_recurring_submission();
+
+			if ( ! $charitable_is_recurring_token ) {
 				$amount = charitable_get_currency_helper()->sanitize_monetary_amount( (string) $amount );
 			}
 

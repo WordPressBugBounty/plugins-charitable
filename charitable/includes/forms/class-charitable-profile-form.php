@@ -577,7 +577,45 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 			 *
 			 * @since 1.8.15.3 No longer short-circuits on a missing current password.
 			 */
-			return isset( $_POST['user_pass'] ) && '' !== (string) $_POST['user_pass']; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+			/*
+			 * is_string(), not a (string) cast: user_pass[]=x would otherwise stringify
+			 * to "Array" and be treated as a password change.
+			 *
+			 * A non-empty repeat counts too, even with the new password left blank.
+			 * Keying on user_pass alone meant a donor who filled only "New Password
+			 * (again)" -- the two boxes render adjacent, and the first is labelled
+			 * "leave blank to leave unchanged" -- skipped validate_password_change()
+			 * entirely, had user_pass_repeat discarded unread, and was shown a success
+			 * notice for a password that never changed. Counting it here sends that
+			 * submission through validate_password_change() so it is refused instead of
+			 * reported as a success. Note which refusal it gets: with the Current
+			 * Password box also blank -- the shape a donor who typed in the wrong box
+			 * actually sends -- it stops at the current-password gate and reads "Your
+			 * current password is required to change your password", not "New passwords
+			 * did not match". Correct to refuse, but it does not point at the box they
+			 * used; a clearer message for that specific shape is worth its own change.
+			 *
+			 * @since 1.8.15.4
+			 */
+
+			/*
+			 * MissingUnslash is suppressed, not satisfied. WordPress hashes the slashed
+			 * password, so a password read for comparison must stay slashed --
+			 * wp_unslash() here would make every donor whose password contains a quote
+			 * or a backslash fail their own password check. These two values are only
+			 * ever tested for emptiness and compared with each other.
+			 */
+			// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			$charitable_new_pass    = isset( $_POST['user_pass'] ) ? $_POST['user_pass'] : null;
+			$charitable_repeat_pass = isset( $_POST['user_pass_repeat'] ) ? $_POST['user_pass_repeat'] : null;
+			// phpcs:enable
+
+			if ( is_string( $charitable_new_pass ) && '' !== $charitable_new_pass ) {
+				return true;
+			}
+
+			return is_string( $charitable_repeat_pass ) && '' !== $charitable_repeat_pass;
 		}
 
 		/**
@@ -604,7 +642,7 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 			 *
 			 * @since 1.8.15.3
 			 */
-			$current_pass = isset( $_POST['current_pass'] ) ? (string) $_POST['current_pass'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$current_pass = isset( $_POST['current_pass'] ) && is_string( $_POST['current_pass'] ) ? $_POST['current_pass'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 			/* The current password must be supplied. */
 			if ( '' === $current_pass ) {
@@ -618,25 +656,69 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 				return false;
 			}
 
-			/* The new password must match the repeat (if set). */
-			if ( isset( $_POST['user_pass_repeat'] ) ) {
-				// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				$charitable_repeat_pass = $_POST['user_pass_repeat'];
-				$charitable_new_pass    = isset( $_POST['user_pass'] ) ? $_POST['user_pass'] : '';
-				// phpcs:enable
+			/*
+			 * The new password must match the repeat, which is now mandatory.
+			 *
+			 * This comparison used to sit inside if ( isset( $_POST['user_pass_repeat'] ) ),
+			 * so simply omitting the field skipped confirmation altogether and the
+			 * password changed on the strength of user_pass alone. That is the same
+			 * shape as the current_pass hole closed in 1.8.15.3, and the field is
+			 * declared 'required' => false, so check_required_fields() does not catch
+			 * its absence either. This function only runs when is_changing_password()
+			 * is true, so a repeat is always expected by the time we get here.
+			 *
+			 * Strict, and both must be strings. Under the previous loose !=, '1e3'
+			 * and '1000' compared equal numerically, so a mismatched pair passed and
+			 * the donor got a password they never typed. An array for either value
+			 * fails here rather than being cast.
+			 *
+			 * Required only when the form actually offers the field.
+			 * charitable_user_profile_password_fields is public, so a site may have
+			 * removed the repeat deliberately; demanding a field its own form never
+			 * renders would break password changes there outright. Where the field
+			 * is present -- which is every stock install -- it is now mandatory.
+			 *
+			 * Presence is read from the RENDERED fields, not from get_password_fields().
+			 * There are two public filters over this fieldset and an earlier revision of
+			 * this release consulted only one of them: removing the repeat through the
+			 * sibling charitable_user_profile_fields filter left get_password_fields()
+			 * still listing it, so the form rendered without the field while the
+			 * validator went on demanding it -- which is exactly the lockout this clause
+			 * exists to prevent, reached through the other filter.
+			 *
+			 * get_merged_fields() rather than get_fields()['password_fields']['fields'].
+			 * Reading that literal key found the field only while it stayed in a fieldset
+			 * of that name, so a site that merged or renamed fieldsets through the same
+			 * public filter still rendered the repeat while the validator stopped seeing
+			 * it -- dropping the requirement instead of honouring it. Merging flattens
+			 * every fieldset, so the field is found wherever it has been put. It is also
+			 * the call update_profile() has already made this request, where reading
+			 * get_fields() again meant a fourth full rebuild of the fieldset -- and with
+			 * it a fourth blocking gravatar lookup, because add_avatar_field() re-fetches
+			 * even on a cached hit.
+			 *
+			 * Read from the field definitions, never from $_POST: deciding this from the
+			 * submission would let an attacker drop the confirmation simply by omitting
+			 * the field.
+			 *
+			 * @since 1.8.15.4 The repeat is required rather than optional.
+			 */
+			$charitable_repeat_offered = array_key_exists( 'user_pass_repeat', $this->get_merged_fields() );
 
-				/*
-				 * Strict, and both must be strings. Under the previous loose !=, '1e3'
-				 * and '1000' compared equal numerically, so a mismatched pair passed and
-				 * the donor got a password they never typed. An array for either value
-				 * fails here rather than being cast.
-				 */
-				if ( ! is_string( $charitable_repeat_pass )
-					|| ! is_string( $charitable_new_pass )
-					|| $charitable_repeat_pass !== $charitable_new_pass ) {
-					charitable_get_notices()->add_error( __( 'New passwords did not match.', 'charitable' ) );
-					return false;
-				}
+			// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$charitable_repeat_pass = isset( $_POST['user_pass_repeat'] ) ? $_POST['user_pass_repeat'] : null;
+			$charitable_new_pass    = isset( $_POST['user_pass'] ) ? $_POST['user_pass'] : '';
+			// phpcs:enable
+
+			if ( ! $charitable_repeat_offered && is_null( $charitable_repeat_pass ) ) {
+				return true;
+			}
+
+			if ( ! is_string( $charitable_repeat_pass )
+				|| ! is_string( $charitable_new_pass )
+				|| $charitable_repeat_pass !== $charitable_new_pass ) {
+				charitable_get_notices()->add_error( __( 'New passwords did not match.', 'charitable' ) );
+				return false;
 			}
 
 			return true;
@@ -709,7 +791,7 @@ if ( ! class_exists( 'Charitable_Profile_Form' ) ) :
 			 * @since 1.8.15.3
 			 */
 			// Not wp_unslash()'d, for the reason given in validate_password_change().
-			$current_pass = isset( $_POST['current_pass'] ) ? (string) $_POST['current_pass'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$current_pass = isset( $_POST['current_pass'] ) && is_string( $_POST['current_pass'] ) ? $_POST['current_pass'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 			if ( '' === $current_pass || ! wp_check_password( $current_pass, $this->get_user()->user_pass ) ) {
 				charitable_get_notices()->add_error(

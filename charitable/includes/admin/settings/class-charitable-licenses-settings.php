@@ -839,6 +839,7 @@ if ( ! class_exists( 'Charitable_Licenses_Settings' ) ) :
 		 * Activates the pro plugin after a license is activated.
 		 *
 		 * @since   1.8.5.3
+		 * @version 1.8.15.4 Added capability and nonce checks.
 		 * @return  void
 		 */
 		public function activate_pro_plugin_after_license_activation() {
@@ -851,8 +852,107 @@ if ( ! class_exists( 'Charitable_Licenses_Settings' ) ) :
 			if ( ! isset( $_GET['pro'] ) || 'activate' !== $_GET['pro'] ) { // phpcs:ignore
 				return;
 			}
-			// Confirm pro plugin is installed.
+
+			/*
+			 * This runs on admin_init, which fires for every logged-in user who
+			 * reaches wp-admin, and it activates a plugin. Activating Charitable
+			 * Pro takes over from Lite, so it needs the same two gates WordPress
+			 * puts on any plugin activation, and the same two the AJAX sibling
+			 * Charitable_Admin_Connect::activate_pro_plugin() already applies:
+			 * the capability to activate plugins, and proof the request was
+			 * intended rather than forged.
+			 *
+			 * Both failures return rather than wp_die(). This handler is
+			 * speculative -- it inspects query args on every admin page load --
+			 * so a request that simply is not an activation request must fall
+			 * through to the page the user asked for.
+			 *
+			 * The nonce is verified first, and neither failure reports anything to
+			 * a caller who cannot activate plugins. admin-post.php and
+			 * admin-ajax.php both fire admin_init before WordPress checks whether
+			 * anyone is signed in, so this handler runs for an unauthenticated
+			 * request too. Reporting there would let any caller append to the
+			 * charitable_notices option without limit -- it is stored with no
+			 * expiry, so WordPress autoloads it on every request -- and choose the
+			 * moment an administrator is shown a message about an activation that
+			 * nobody attempted.
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+
+			if ( ! wp_verify_nonce( $charitable_nonce, 'charitable-admin' ) ) {
+				/*
+				 * Reported only to a caller who could otherwise have activated Pro.
+				 *
+				 * The nonce travels in a URL built by
+				 * assets/js/admin/charitable-admin.js from charitable_admin.nonce,
+				 * which reaches the page through the public charitable_admin_strings
+				 * filter -- a callback that unsets 'nonce' would otherwise leave Pro
+				 * silently not activating with nothing on screen to explain it.
+				 *
+				 * @since 1.8.15.4
+				 */
+				if ( current_user_can( 'activate_plugins' ) ) {
+					charitable_get_admin_notices()->add_error(
+						__( 'Charitable Pro was not activated because the request could not be verified. Please try again from the Charitable settings page, or activate Charitable Pro from the Plugins page.', 'charitable' ),
+						'charitable_pro_activation_unverified'
+					);
+				}
+
+				if ( charitable_is_debug() ) {
+					error_log( 'Charitable: pro=activate received, but the charitable-admin nonce did not verify.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				}
+
+				return;
+			}
+
+			/*
+			 * Confirm pro plugin is installed.
+			 *
+			 * Checked before the capability, so a Lite-only site with no Pro
+			 * installed does not report that the account cannot activate plugins
+			 * when there is nothing there to activate.
+			 */
 			if ( ! file_exists( WP_PLUGIN_DIR . '/charitable-pro/charitable.php' ) ) {
+				return;
+			}
+
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				/*
+				 * Say why, rather than returning silently.
+				 *
+				 * On a multisite subsite where the Plugins menu is hidden from site
+				 * administrators, core remaps activate_plugins to
+				 * manage_network_plugins, so a site administrator who clicks
+				 * "Activate now" after a successful licence activation genuinely
+				 * cannot pass this check. Without a notice the page just reloads and
+				 * nothing explains why Pro did not activate.
+				 *
+				 * The verified nonce above proves the click came from Charitable's own UI
+				 * in this user's own session, which is what makes it safe to show an
+				 * unauthenticated caller nothing at all.
+				 *
+				 * It is NOT a privilege boundary, though, so both notices are keyed.
+				 * Charitable_Addons_Directory::charitable_admin_scripts() localizes
+				 * charitable_admin.nonce = wp_create_nonce( 'charitable-admin' ) on
+				 * admin_enqueue_scripts with no capability check, so any user who can
+				 * reach wp-admin -- an editor, say -- can read a valid nonce off the
+				 * dashboard and replay this request. Without a key, add_notice() appends
+				 * a fresh entry each time and that grows the autoloaded
+				 * charitable_notices transient without bound. A key makes a repeat
+				 * replace rather than append, so the notice stays one entry however many
+				 * times it is sent. This notice is deliberately not capability-gated --
+				 * explaining the refusal to the subsite administrator who cannot pass
+				 * the check is its whole purpose -- so deduping is the bound.
+				 *
+				 * @since 1.8.15.4
+				 */
+				charitable_get_admin_notices()->add_error(
+					__( 'Charitable Pro was not activated because your account is not allowed to activate plugins. Ask someone who can manage plugins on this site to activate Charitable Pro.', 'charitable' ),
+					'charitable_pro_activation_not_allowed'
+				);
+
 				return;
 			}
 

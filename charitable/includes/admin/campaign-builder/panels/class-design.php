@@ -148,9 +148,26 @@ if ( ! class_exists( 'Charitable_Builder_Panel_Design' ) ) :
 
 			// todo: think if there is campaign data to load if this is a brand new campaign?
 
-			$template_id    = isset( $this->campaign_data['template_id'] ) ? esc_attr( $this->campaign_data['template_id'] ) : charitable_campaign_builder_default_template();
-			$campaign_id    = isset( $this->campaign_data['campaign_id'] ) ? esc_attr( $this->campaign_data['campaign_id'] ) : false;
-			$campaign_title = isset( $this->campaign_data['title'] ) ? esc_html( $this->campaign_data['title'] ) : esc_html( $this->campaign->post_title );
+			$template_id = isset( $this->campaign_data['template_id'] ) ? esc_attr( $this->campaign_data['template_id'] ) : charitable_campaign_builder_default_template();
+			$campaign_id = isset( $this->campaign_data['campaign_id'] ) ? esc_attr( $this->campaign_data['campaign_id'] ) : false;
+
+			/*
+			 * $this->campaign is declared on Charitable_Builder_Panel (class-base.php:96)
+			 * and never assigned by any builder panel, so it is always null here and
+			 * reading post_title off it raised "Attempt to read property post_title on
+			 * null" on PHP 8 for every campaign whose builder data carries no 'title'
+			 * key. Fall back to the post's own title, which is what that branch was
+			 * reaching for, and to an empty string for a campaign that has no post yet.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( isset( $this->campaign_data['title'] ) ) {
+				$campaign_title = esc_html( $this->campaign_data['title'] );
+			} elseif ( $campaign_id ) {
+				$campaign_title = esc_html( get_the_title( (int) $campaign_id ) );
+			} else {
+				$campaign_title = '';
+			}
 
 			$builder_template = new Charitable_Campaign_Builder_Templates();
 			$template_data    = $builder_template->get_template_data( $template_id );

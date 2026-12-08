@@ -683,6 +683,8 @@ if ( ! class_exists( 'Charitable_Donation_List_Table' ) ) :
 		 * @global string $typenow The current post type.
 		 * @global string $pagenow The current page.
 		 *
+		 * @version 1.8.15.4 Only render the export form for users who can export.
+		 *
 		 * @return void
 		 */
 		public function modal_forms() {
@@ -690,7 +692,22 @@ if ( ! class_exists( 'Charitable_Donation_List_Table' ) ) :
 
 			/* Add the modal form. */
 			if ( 'edit.php' === $pagenow && in_array( $typenow, array( Charitable::DONATION_POST_TYPE ), true ) ) {
-				charitable_admin_view( 'donations-page/export-form' );
+				/*
+				 * add_export() already hides the export button from users without
+				 * this capability, but the button is not what matters: this form is,
+				 * because it carries wp_nonce_field( 'charitable_export_donations' ).
+				 * Rendering it unconditionally handed a working export nonce to every
+				 * user who could merely view the donations list.
+				 *
+				 * The filter form stays ungated -- filtering the list is fair game
+				 * for anyone allowed to see it.
+				 *
+				 * @since 1.8.15.4
+				 */
+				if ( current_user_can( 'export_charitable_reports' ) ) {
+					charitable_admin_view( 'donations-page/export-form' );
+				}
+
 				charitable_admin_view( 'donations-page/filter-form' );
 			}
 		}

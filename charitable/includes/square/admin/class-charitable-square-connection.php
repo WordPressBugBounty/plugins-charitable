@@ -203,6 +203,7 @@ if ( ! class_exists( 'Charitable_Square_Connection' ) ) :
 		 *
 		 * @since 1.8.7
 		 * @version 1.8.15.3 Merge into the stored mode settings instead of replacing them.
+		 * @version 1.8.15.4 Invalidate the options cache after the direct write.
 		 */
 		public function save() {
 			global $wpdb;
@@ -244,6 +245,39 @@ if ( ! class_exists( 'Charitable_Square_Connection' ) ) :
 				array( '%s' ),
 				array( '%s' )
 			);
+
+			/*
+			 * Invalidate the options cache that the direct write above bypasses.
+			 *
+			 * Writing straight to the options table left get_option( 'charitable_settings' )
+			 * serving the pre-write value for the rest of the request, and on a site with a
+			 * persistent object cache (Redis, Memcached) for as long as the entry lived --
+			 * so a refreshed Square token or a newly fetched location_id was saved to the
+			 * database and then read back stale.
+			 *
+			 * charitable_settings is autoloaded, so it is held inside the 'alloptions' blob
+			 * rather than under its own key; both are cleared because the autoload flag is
+			 * not guaranteed to stay that way.
+			 *
+			 * Deliberately NOT update_option(). Charitable registers sanitize_settings() as
+			 * this option's sanitize callback (class-charitable-settings.php:276), and
+			 * register_setting() installs that as sanitize_option_charitable_settings, which
+			 * update_option() runs. sanitize_settings() rebuilds the array by treating every
+			 * top-level key as a settings *section* and keeping only that section's
+			 * registered fields -- it is written for the admin form's
+			 * charitable_settings[section][field] POST shape, not for the stored array. Run
+			 * over the whole option it mangles it: scalar settings such as
+			 * donation_form_display are passed to get_section_submitted_values() as though
+			 * they were sections, and keys with no registered field -- the Square access
+			 * token, webhooks-secret and location_id among them -- are dropped. That is the
+			 * same wipe 1.8.15.3 fixed with the array_merge above, reintroduced by a
+			 * different route, and it would strike only in admin requests, because
+			 * register_settings() is hooked on admin_init.
+			 *
+			 * @since 1.8.15.4
+			 */
+			wp_cache_delete( 'alloptions', 'options' );
+			wp_cache_delete( 'charitable_settings', 'options' );
 
 			return $ret;
 		}

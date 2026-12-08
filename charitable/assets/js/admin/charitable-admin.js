@@ -292,7 +292,7 @@ CHARITABLE_ADMIN = window.CHARITABLE_ADMIN || {};
 											btnClass: 'btn-confirm',
 											keys: [ 'enter' ],
 											action: function() {
-												window.location.href = ( response.data.redirect_url || ( charitable_admin.admin_url + 'admin.php?page=charitable-settings&tab=general' ) ) + '&valid=valid&pro=activate';
+												window.location.href = ( response.data.redirect_url || ( charitable_admin.admin_url + 'admin.php?page=charitable-settings&tab=general' ) ) + '&valid=valid&pro=activate&_wpnonce=' + charitable_admin.nonce;
 											},
 										},
 										cancel: {
@@ -331,7 +331,7 @@ CHARITABLE_ADMIN = window.CHARITABLE_ADMIN || {};
 											btnClass: 'btn-confirm',
 											keys    : [ 'enter' ],
 											action: function( confirmActivateButton ) {
-												window.location.href = charitable_admin.admin_url + 'admin.php?page=charitable-settings&tab=general&valid=valid&pro=activate';
+												window.location.href = charitable_admin.admin_url + 'admin.php?page=charitable-settings&tab=general&valid=valid&pro=activate&_wpnonce=' + charitable_admin.nonce;
 												return false;
 											}
 										}

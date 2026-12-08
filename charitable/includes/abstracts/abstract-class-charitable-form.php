@@ -346,21 +346,98 @@ if ( ! class_exists( 'Charitable_Form' ) ) :
 				}
 			} // end foreach
 
-			// If the user_pass field is required we need to confirm a minimum number of characters for security reasons.
-			if ( isset( $fields['user_pass'] ) && ! empty( $fields['user_pass']['required'] ) ) {
-				$min_length = apply_filters( 'charitable_minimum_password_length', 8 );
+			/*
+			 * Confirm a minimum number of characters for the password, for security reasons.
+			 *
+			 * Two defects here, both present since 1.8.4.5 when this check was added:
+			 *
+			 * 1. It added a notice but never set $ret = false. Every caller uses the
+			 *    return value as a boolean gate, so the submission carried on and the
+			 *    short password was saved. The donor was shown "Your password must be at
+			 *    least 8 characters long." and got the account anyway.
+			 * 2. It only ran when user_pass was declared 'required'. The profile form
+			 *    declares its password fields optional on purpose -- blank means "leave
+			 *    unchanged" -- so a password change made there had no length floor at all.
+			 *
+			 * The field still has to appear in $fields: this must not invent a password
+			 * requirement on a form that does not collect one. But a password that was
+			 * actually submitted is now checked whether or not the field is required, and
+			 * failing the check now fails validation.
+			 *
+			 * Only a password that was actually typed is measured. An empty box means
+			 * "leave unchanged" on the optional profile fields, and on a required field
+			 * it is already reported by the loop above as a missing field -- adding a
+			 * length error on top showed the donor two errors for one empty box, which
+			 * is what the original did whenever a required password was left blank.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( isset( $fields['user_pass'] ) && isset( $submitted['user_pass'] ) ) {
+				/*
+				 * A non-string password is rejected outright rather than coerced.
+				 *
+				 * user_pass[]=x arrives as an array, and strlen() on an array is a fatal in
+				 * PHP 8. Coercing it to '' would avoid that but would then make it
+				 * indistinguishable from an untouched box, so it would skip the length
+				 * check entirely and rely on the is_string() guards in
+				 * Charitable_User::update_core_user() to stop it reaching
+				 * wp_hash_password(). Those guards are there and do hold, but a submission
+				 * that cannot be a password should fail here, where the donor is told
+				 * about it, rather than two layers down.
+				 */
+				if ( ! is_string( $submitted['user_pass'] ) ) {
+					charitable_get_notices()->add_error( __( 'The password you entered could not be read. Please enter it again.', 'charitable' ) );
 
-				if ( isset( $submitted['user_pass'] ) && strlen( $submitted['user_pass'] ) < $min_length ) {
-					charitable_get_notices()->add_error(
-						sprintf(
-							'%s',
+					$ret = false;
+				} elseif ( '' === $submitted['user_pass'] ) {
+					/*
+					 * A required password left blank is reported here only when the
+					 * loop above could not report it.
+					 *
+					 * The loop continues past any field whose definition carries a
+					 * non-empty 'value', so a required user_pass with a default value
+					 * is reported by neither the loop nor the length branch, and a
+					 * blank submission passes validation outright. Appending to
+					 * $missing keeps the wording identical to every other required
+					 * field, and the guard on 'value' is what stops a second error
+					 * appearing for the ordinary blank-box case the loop covers.
+					 *
+					 * @since 1.8.15.4
+					 */
+					if ( ! empty( $fields['user_pass']['required'] )
+						&& ! empty( $fields['user_pass']['value'] )
+						&& ( ! isset( $fields['user_pass']['type'] ) || 'checkbox' !== $fields['user_pass']['type'] ) ) {
+						$missing[] = isset( $fields['user_pass']['label'] ) ? $fields['user_pass']['label'] : 'user_pass';
+					}
+				} else {
+					$min_length = apply_filters( 'charitable_minimum_password_length', 8 );
+
+					/*
+					 * Measure the password with WordPress's added slashes removed.
+					 *
+					 * wp_magic_quotes() has already escaped every quote and backslash
+					 * in $_POST, so strlen() on the raw value counts each of those
+					 * twice: '''' is four characters to the donor and eight to
+					 * strlen(), and so passes an eight-character floor.
+					 *
+					 * Only the measurement is unslashed. WordPress hashes the slashed
+					 * password, so the slashed value is what must carry on from here --
+					 * unslashing before wp_hash_password() or wp_check_password()
+					 * would lock out every donor whose password contains a quote.
+					 *
+					 * @since 1.8.15.4
+					 */
+					if ( strlen( wp_unslash( $submitted['user_pass'] ) ) < $min_length ) {
+						charitable_get_notices()->add_error(
 							sprintf(
 								/* translators: %d is the minimum password length required. */
 								__( 'Your password must be at least %d characters long.', 'charitable' ),
 								$min_length
 							)
-						)
-					);
+						);
+
+						$ret = false;
+					}
 				}
 			}
 

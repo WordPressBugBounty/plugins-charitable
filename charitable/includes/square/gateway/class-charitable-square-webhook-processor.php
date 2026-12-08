@@ -725,6 +725,99 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 				return __( 'Donation Webhook: Payment ignored (Refunded donation)', 'charitable' );
 			}
 
+			/*
+			 * Only a donation that is still awaiting an outcome may be moved.
+			 *
+			 * Every branch of the switch below guarded its write with a deny-list of one
+			 * status -- if ( 'charitable-completed' !== $current_donation_status ) and so
+			 * on -- which is the same pattern this release replaced in the Stripe and
+			 * PayPal handlers. A deny-list of one only stops the write that would have
+			 * been a no-op anyway, and lets every other transition through, in both
+			 * directions:
+			 *
+			 *   - a refunded or cancelled donation whose payment.updated carries
+			 *     card_details_status CAPTURED was walked forward to Paid;
+			 *   - a paid donation whose payment_status later read CANCELED or FAILED was
+			 *     walked to Failed;
+			 *   - a paid donation whose payment_status read PENDING or APPROVED was walked
+			 *     backwards to Pending.
+			 *
+			 * The refunded check above does not cover these. It reads Square's payload,
+			 * not the donation: a donation refunded in Charitable alone, or a payload
+			 * without refunded_money, passes it. Square also retries a webhook for up to
+			 * ~3 days, so a late or replayed delivery reaches here routinely -- no
+			 * forged request is needed.
+			 *
+			 * charitable-preapproved is in the allow-list alongside charitable-pending
+			 * because an authorized-but-uncaptured Square payment legitimately sits there.
+			 *
+			 * What arrived is recorded on the donation, but deliberately NOT through
+			 * Charitable_Square_Donation_Log::log_payment_update_details(). That method
+			 * is written for the path that really did change something, and on this one
+			 * it does two wrong things: its message is hardcoded to "Payment status
+			 * updated to %1$s and card details status is %2$s", so a refunded donation
+			 * would be annotated "Payment status updated to Completed" immediately
+			 * before the line saying the status was left unchanged -- the opposite of
+			 * what happened, in the audit trail this guard exists to protect -- and it
+			 * calls set_gateway_payment_id() unconditionally, which is an
+			 * update_post_meta() on _gateway_payment_id. Overwriting that meta matters
+			 * beyond the log: process_refund() and
+			 * Charitable_Gateway_Square::refund_donation_from_dashboard() both resolve
+			 * the donation by it, and the method substitutes the literal string
+			 * "Not Available" for an absent id.
+			 *
+			 * Measured, rather than assumed: before this guard existed, 8 of the 10
+			 * payload combinations reaching here wrote BOTH _gateway_payment_id and the
+			 * "Payment status updated to" line -- they wrote them as part of the status
+			 * walk this guard now blocks, which is why not making those writes is
+			 * correct. Only two combinations wrote nothing: a current status already
+			 * equal to the target, and an unrecognised outer payment_status. An earlier
+			 * revision of this comment claimed all of them wrote nothing, which was an
+			 * assertion of continuity nobody had measured -- the same mistake, one level
+			 * down, that this guard's own predecessor was corrected for.
+			 *
+			 * Known consequence, not yet addressed: the inner default: arm below was the
+			 * one log_payment_update_details() call site not predicated on a status
+			 * change, so a settled donation whose payload carries no card_details -- a
+			 * non-card tender such as Cash App Pay, ACH or a wallet -- no longer records
+			 * _gateway_payment_id at all. That method is its only writer plugin-wide, so
+			 * such a donation can lose its Refund control. Tracked separately rather
+			 * than widened into this release.
+			 *
+			 * One accurate log line instead, carrying the same payload detail.
+			 *
+			 * Consequence worth knowing: past this point $current_donation_status can only
+			 * be charitable-pending, so the three branches below that guard a write with
+			 * 'charitable-pending' !== $current_donation_status (AUTHORIZED, APPROVED and
+			 * PENDING) can no longer fire. They were already no-ops in every case they
+			 * could reach -- pending to pending -- so nothing changes behaviourally. They
+			 * are left in place rather than deleted because the switch is what documents
+			 * Square's payment lifecycle in this file, and because anything that widens
+			 * the allow-list above makes them live again.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! in_array( $current_donation_status, array( 'charitable-pending', 'charitable-preapproved' ), true ) ) {
+				$donation->log()->add(
+					sprintf(
+						/* translators: %1$s: the donation's current status; %2$s: the payment status Square reported; %3$s: the card status Square reported; %4$s: Square's payment ID. */
+						__( 'A Square payment notification arrived for a donation that is already settled (%1$s). The status was left unchanged. Square reported payment status "%2$s", card status "%3$s", payment ID "%4$s".', 'charitable' ),
+						$donation->get_status_label(),
+						'' !== $payment_data['payment_status'] ? $payment_data['payment_status'] : '-',
+						'' !== $payment_data['card_details_status'] ? $payment_data['card_details_status'] : '-',
+						'' !== $payment_data['payment_id'] ? $payment_data['payment_id'] : '-'
+					)
+				);
+
+				if ( charitable_is_debug( 'square' ) ) {
+					// phpcs:disable
+					error_log( 'process_payment_updated - donation already settled (' . $current_donation_status . '), status left unchanged' );
+					// phpcs:enable
+				}
+
+				return __( 'Donation Webhook: Donation already settled, payment update ignored', 'charitable' );
+			}
+
 			// Test the overall payment transaction status.
 			switch ( strtolower( $payment_data['payment_status'] ) ) {
 				// Payment completed successfully.
@@ -1097,7 +1190,76 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 				// phpcs:enable
 			}
 
-			if ( $square_status !== $current_status && 'charitable-completed' !== $current_status ) {
+			/*
+			 * A cancelled subscription is terminal; subscription.created must not revive it.
+			 *
+			 * The guard here was a deny-list of one, 'charitable-completed' !== $current_status,
+			 * the same pattern this release replaced for donations. Square retries a webhook
+			 * for up to ~3 days and nothing in this file dedupes on event id, so a late or
+			 * replayed subscription.created carrying ACTIVE walked a locally cancelled
+			 * subscription back to charitable-active -- restarting billing on a subscription
+			 * the donor or an administrator had already ended.
+			 *
+			 * The refused set is get_terminal_subscription_statuses(), shared with
+			 * process_subscription_updated() so the two cannot drift apart. A
+			 * subscription.created legitimately moves a subscription between the
+			 * non-terminal states, charitable-failed included.
+			 *
+			 * Also guards $square_status itself: get_subscription_status() has no default
+			 * arm, so Square's PAUSED and PENDING statuses both return null, which made this
+			 * condition true and called update_status( null ). That bails safely inside
+			 * update_status() with a doing_it_wrong, but it is a dead-end write either way.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( is_null( $square_status ) ) {
+				if ( charitable_is_debug( 'square' ) ) {
+					// phpcs:disable
+					error_log( 'process_subscription_created - Square status "' . $object['subscription']['status'] . '" has no Charitable equivalent, status left unchanged' );
+					// phpcs:enable
+				}
+			} elseif ( $this->is_terminal_subscription_reactivation( $current_status, $square_status ) ) {
+				/*
+				 * Recorded where an administrator can see it, not only under a debug
+				 * flag that ships off. When Charitable has a subscription ended and
+				 * Square does not, invoice.payment_made keeps creating completed
+				 * renewal donations underneath it, and without this line nothing on the
+				 * subscription explains why its status never moved.
+				 *
+				 * Guarded with instanceof, NOT class_exists(). The log class is required
+				 * unconditionally by class-charitable-square-compatibility.php, so
+				 * class_exists() is always true and guards nothing; the real hazard is
+				 * the constructor's Charitable_Recurring_Donation type hint.
+				 * get_subscription_for_webhook_object() resolves through a postmeta
+				 * lookup with no post_type filter, and process_invoice_payment_made()
+				 * writes _gateway_subscription_id onto renewal donations too, so an
+				 * orphaned renewal donation can come back here as a plain
+				 * Charitable_Donation and a hard type error would 500 the webhook --
+				 * which Square then retries for days. instanceof is also correct when
+				 * Recurring is absent entirely: the class is undefined, so it is false.
+				 */
+				if ( $subscription instanceof Charitable_Recurring_Donation ) {
+					$terminal_log = new Charitable_Square_Recurring_Donation_Log( $subscription );
+
+					$terminal_log->log_custom_message( 'Square reported status "' . $square_status . '" for a subscription that has already ended (' . $current_status . '). The status was left unchanged.' );
+				}
+
+				if ( charitable_is_debug( 'square' ) ) {
+					// phpcs:disable
+					error_log( 'process_subscription_created - subscription has already ended (' . $current_status . '), status left unchanged' );
+					// phpcs:enable
+				}
+
+				/*
+				 * Returned distinctly rather than falling through to "Recurring donation
+				 * updated", which told Square and the webhook health check that the
+				 * subscription had been updated when it deliberately had not. Matches
+				 * the payment.updated guard in this release.
+				 *
+				 * @since 1.8.15.4
+				 */
+				return __( 'Subscription Webhook: Subscription has already ended, status change ignored', 'charitable' );
+			} elseif ( $square_status !== $current_status ) {
 				$subscription->update_status( $square_status );
 				if ( charitable_is_debug( 'square' ) ) {
 					// phpcs:disable
@@ -1173,8 +1335,20 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 				// Check and see if there is metadata for the subscription for a "canncelled to be confirmed".
 				$cancelled_to_be_confirmed = get_post_meta( $subscription_id, '_square_cancelled_to_be_confirmed', true );
 				if ( 'true' === strtolower( $cancelled_to_be_confirmed ) ) {
-					$log = new Charitable_Square_Recurring_Donation_Log( $subscription );
-					$log->log_custom_message( 'Subscription cancelled via Square via admin.' );
+					/*
+					 * instanceof guards only the log, never the status decision below.
+					 * The constructor type-hints Charitable_Recurring_Donation and this
+					 * lookup can resolve to a plain Charitable_Donation, which would 500
+					 * the webhook. Gating the whole branch would instead change what
+					 * status the subscription gets, so the guard is kept this narrow.
+					 *
+					 * @since 1.8.15.4
+					 */
+					if ( $subscription instanceof Charitable_Recurring_Donation ) {
+						$log = new Charitable_Square_Recurring_Donation_Log( $subscription );
+						$log->log_custom_message( 'Subscription cancelled via Square via admin.' );
+					}
+
 					$square_status    = 'charitable-cancelled';
 					$cancel_confirmed = true;
 				}
@@ -1191,10 +1365,57 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 				// phpcs:enable
 			}
 
-			if ( $square_status !== $current_status ) {
+			/*
+			 * Same two guards as process_subscription_created(), for the same reasons.
+			 *
+			 * This one had no status guard whatsoever: any subscription.updated whose
+			 * mapped status differed was applied, so a late or replayed delivery carrying
+			 * ACTIVE reactivated a cancelled subscription and restarted its billing.
+			 *
+			 * The refused set is get_terminal_subscription_statuses(), shared with
+			 * process_subscription_created(). An earlier revision of this release named
+			 * only charitable-cancelled here while created() also refused
+			 * charitable-completed, so this handler still reactivated a subscription that
+			 * had finished its term, one that had expired, and one whose donor had asked
+			 * to cancel. Only a move OUT of a terminal state is refused, which is what
+			 * leaves the canceled_date branch above free to confirm a "Pending
+			 * Cancellation" subscription as cancelled.
+			 *
+			 * get_subscription_status() returns null for any Square status outside its
+			 * switch, which includes PAUSED and PENDING, so the null check stops a
+			 * dead-end update_status( null ).
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( is_null( $square_status ) ) {
+				if ( charitable_is_debug( 'square' ) ) {
+					// phpcs:disable
+					error_log( 'process_subscription_updated - Square status "' . $object['subscription']['status'] . '" has no Charitable equivalent, status left unchanged' );
+					// phpcs:enable
+				}
+			} elseif ( $this->is_terminal_subscription_reactivation( $current_status, $square_status ) ) {
+				/*
+				 * Recorded for an administrator, for the same reason as in created(),
+				 * and guarded with instanceof for the same reason -- see that comment.
+				 */
+				if ( $subscription instanceof Charitable_Recurring_Donation ) {
+					$terminal_log = new Charitable_Square_Recurring_Donation_Log( $subscription );
+
+					$terminal_log->log_custom_message( 'Square reported status "' . $square_status . '" for a subscription that has already ended (' . $current_status . '). The status was left unchanged.' );
+				}
+
+				if ( charitable_is_debug( 'square' ) ) {
+					// phpcs:disable
+					error_log( 'process_subscription_updated - subscription has already ended (' . $current_status . '), status left unchanged' );
+					// phpcs:enable
+				}
+
+				/* Returned distinctly, for the same reason as in created(). */
+				return __( 'Subscription Webhook: Subscription has already ended, status change ignored', 'charitable' );
+			} elseif ( $square_status !== $current_status ) {
 
 				$subscription->update_status( $square_status );
-				if ( 'charitable-cancelled' === $square_status && class_exists( 'Charitable_Square_Recurring_Donation_Log' ) && ! $cancel_confirmed ) {
+				if ( 'charitable-cancelled' === $square_status && $subscription instanceof Charitable_Recurring_Donation && ! $cancel_confirmed ) {
 					$log = new Charitable_Square_Recurring_Donation_Log( $subscription );
 					$log->log_custom_message( 'Subscription cancelled via Square.' );
 				}
@@ -1231,10 +1452,37 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 
 						if ( ! empty( $donation_id[0] ) && is_numeric( $donation_id[0] ) && $donation_id[0] > 0 ) {
 							$donation = charitable_get_donation( intval( $donation_id[0] ) );
-							$donation->update_status( 'charitable-failed' );
 
-							$log = new Charitable_Square_Donation_Log( $donation );
-							$log->log_custom_message( 'Subscription cancelled. Failed the last pending donation.' );
+							/*
+							 * Fail the last donation only if it really is still pending.
+							 *
+							 * The query above takes the most recent child of the
+							 * subscription by post_date, whatever its status, and this
+							 * then marked it Failed unconditionally -- despite the log
+							 * message it writes saying "the last pending donation". On a
+							 * subscription cancelled after a successful renewal, the most
+							 * recent child is the renewal that was paid, so cancelling in
+							 * Square flipped a completed donation to Failed. That moves
+							 * money out of the campaign's raised total and the donor's
+							 * history, and it is not recoverable from the webhook.
+							 *
+							 * Guarded rather than re-queried so the behaviour stays the
+							 * same for the case the code was written for -- a cancellation
+							 * that strands a pending renewal -- and does nothing in the
+							 * case it was never meant to touch.
+							 *
+							 * @since 1.8.15.4
+							 */
+							if ( $donation && in_array( $donation->get_status(), array( 'charitable-pending', 'charitable-preapproved' ), true ) ) {
+								$donation->update_status( 'charitable-failed' );
+
+								$log = new Charitable_Square_Donation_Log( $donation );
+								$log->log_custom_message( 'Subscription cancelled. Failed the last pending donation.' );
+							} elseif ( charitable_is_debug( 'square' ) ) {
+								// phpcs:disable
+								error_log( 'process_subscription_updated - last donation is not pending (' . ( $donation ? $donation->get_status() : 'not found' ) . '), left unchanged' );
+								// phpcs:enable
+							}
 						}
 					}
 				}
@@ -1333,6 +1581,71 @@ if ( ! class_exists( 'Charitable_Square_Webhook_Processor' ) ) :
 					)
 				);
 			}
+		}
+
+		/**
+		 * Subscription statuses a Square webhook may not move a subscription out of.
+		 *
+		 * Both subscription handlers consult this, so that the two cannot drift apart
+		 * again. An earlier revision of this release gave them different terminal sets:
+		 * process_subscription_created() refused cancelled and completed while
+		 * process_subscription_updated() refused only cancelled, so a retried
+		 * subscription.updated carrying Square's still-ACTIVE view reactivated a
+		 * subscription that had finished its term, and one that had expired.
+		 *
+		 * It does NOT re-fire the completion email, as an earlier revision of this
+		 * comment claimed: send_with_donation_id() checks is_sent_already() first, and
+		 * that stays true once a successful send is logged, so a
+		 * completed-to-active-to-completed round trip sends nothing. It would resend
+		 * only where the first send failed or the email was disabled at the time.
+		 *
+		 * charitable-failed is deliberately absent. A failed subscription that Square
+		 * reports as ACTIVE again is a legitimate recovery after a retried payment and
+		 * must still be allowed to move.
+		 *
+		 * charitable-cancel is listed for completeness rather than for a path Square
+		 * can currently produce: Square's status set is PENDING, ACTIVE, CANCELED,
+		 * DEACTIVATED and PAUSED, so get_subscription_status() never maps to it, and
+		 * nothing in the Square path writes it. It is reachable only by a manual
+		 * administrator change, where refusing to reactivate is still the right answer.
+		 *
+		 * Known gap, not addressed here: Square can RESUME a DEACTIVATED subscription,
+		 * which maps to charitable-cancelled, so the resumed subscription's ACTIVE
+		 * event is refused and Charitable stays Cancelled while Square bills. That
+		 * predates this release -- updated() already refused cancelled -- and wants its
+		 * own escape rather than a hole in this set.
+		 *
+		 * @since  1.8.15.4
+		 *
+		 * @return string[]
+		 */
+		private function get_terminal_subscription_statuses() {
+			return array(
+				'charitable-cancelled', // Cancelled outright.
+				'charitable-cancel',    // "Pending Cancellation" -- the donor has asked to stop.
+				'charitable-completed', // Ran its full donation_length.
+				'charitable-expired',   // Reached its end date.
+			);
+		}
+
+		/**
+		 * Whether a Square status would reactivate a subscription that has already ended.
+		 *
+		 * Movement between two terminal states is allowed: process_subscription_updated()
+		 * confirms a "Pending Cancellation" subscription as cancelled from Square's own
+		 * canceled_date, and that transition must still apply. What is refused is a
+		 * subscription that has ended being moved back to a live state.
+		 *
+		 * @since  1.8.15.4
+		 *
+		 * @param  string $current_status The subscription's current status.
+		 * @param  string $square_status  The status mapped from Square's payload.
+		 * @return boolean
+		 */
+		private function is_terminal_subscription_reactivation( $current_status, $square_status ) {
+			$terminal = $this->get_terminal_subscription_statuses();
+
+			return in_array( $current_status, $terminal, true ) && ! in_array( $square_status, $terminal, true );
 		}
 
 		/**

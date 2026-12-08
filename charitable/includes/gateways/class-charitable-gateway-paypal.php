@@ -660,12 +660,33 @@ if ( ! class_exists( 'Charitable_Gateway_Paypal' ) ) :
 
 			}
 
+			/*
+			 * A settled donation may not be failed either.
+			 *
+			 * The allowlist below guards the forward transition to completed, but the
+			 * two mismatch branches here walk a donation the other way, and they had
+			 * no status check at all. The trigger does not need an attacker: change
+			 * the site currency or the configured PayPal email, and PayPal's own
+			 * retries for older donations then arrive with a value that no longer
+			 * matches and mark donations that were paid -- or refunded -- as failed.
+			 *
+			 * The mismatch is still logged in every case, because it is a genuine
+			 * anomaly worth recording; only the status change is withheld.
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_awaiting_outcome = in_array( get_post_status( $donation_id ), array( 'charitable-pending', 'charitable-preapproved' ), true );
+
 			/* Verify that the business email matches the PayPal email in the settings */
 			if ( strcasecmp( $business_email, trim( self::get_paypal_email() ) ) != 0 ) {
 
 				$message = sprintf( '%s %s', __( 'Invalid Business email in the IPN response. IPN data:', 'charitable' ), self::get_ipn_log_summary( $data ) );
 				$donation->log()->add( $message );
-				$donation->update_status( 'charitable-failed' );
+
+				if ( $charitable_awaiting_outcome ) {
+					$donation->update_status( 'charitable-failed' );
+				}
+
 				die( esc_html( __( 'Incorrect Business Email', 'charitable' ) ) );
 
 			}
@@ -675,7 +696,10 @@ if ( ! class_exists( 'Charitable_Gateway_Paypal' ) ) :
 
 				$message = sprintf( '%s %s', __( 'The currency in the IPN response does not match the site currency. IPN data:', 'charitable' ), self::get_ipn_log_summary( $data ) );
 				$donation->log()->add( $message );
-				$donation->update_status( 'charitable-failed' );
+
+				if ( $charitable_awaiting_outcome ) {
+					$donation->update_status( 'charitable-failed' );
+				}
 
 				die( esc_html( __( 'Incorrect Currency', 'charitable' ) ) );
 
@@ -716,9 +740,61 @@ if ( ! class_exists( 'Charitable_Gateway_Paypal' ) ) :
 
 			}
 
-			/* If we have already processed this donation, stop here. */
-			if ( 'charitable-completed' == get_post_status( $donation_id ) ) {
-				die( esc_html( __( 'Donation Processed Already', 'charitable' ) ) );
+			/*
+			 * Only a donation still awaiting its outcome may be carried forward.
+			 *
+			 * This was a deny-list naming a single status, compared loosely, so every
+			 * settled state other than completed fell through: a refunded, cancelled
+			 * or failed donation was walked forward to completed by a replayed or
+			 * late IPN, erasing a refund or a recorded failure and reporting the
+			 * donation as paid again. PayPal retries IPNs for days and an IPN can be
+			 * replayed, so arrival order guarantees nothing.
+			 *
+			 * Same allowlist as the Stripe session webhook, which 1.8.15.3 fixed on
+			 * its unpaid path and 1.8.15.4 on its paid path.
+			 *
+			 * A donation can only reach 'charitable-cancelled' from pending, via the
+			 * donor's own cancel page (charitable_cancel_donation()), so refusing to
+			 * complete one is deliberate: if PayPal really did take the money, that
+			 * needs an administrator to reconcile it, not a silent status flip. The
+			 * refusal is logged on the donation so there is a trail to reconcile from.
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_donation_status = get_post_status( $donation_id );
+
+			if ( ! in_array( $charitable_donation_status, array( 'charitable-pending', 'charitable-preapproved' ), true ) ) {
+				/*
+				 * Log only the anomalous cases.
+				 *
+				 * An already-completed donation is the ordinary duplicate -- PayPal
+				 * retries an IPN for days -- and appending a line for each one is the
+				 * noise the Stripe guard in this same release deliberately avoids. A
+				 * refunded, cancelled or failed donation receiving a further IPN is
+				 * worth recording, because that is the case an administrator may have
+				 * to reconcile.
+				 *
+				 * The wording does not claim the IPN reported payment: this guard sits
+				 * ahead of the payment_status dispatch further down, so a 'pending'
+				 * eCheck notification reaches it too.
+				 *
+				 * The status is rendered through its registered label, falling back to
+				 * the raw slug exactly as update_status() does, so the log reads
+				 * "Refunded" rather than "charitable-refunded".
+				 */
+				if ( 'charitable-completed' !== $charitable_donation_status ) {
+					$charitable_statuses = charitable_get_valid_donation_statuses();
+
+					$donation->log()->add(
+						sprintf(
+							/* translators: %s: the donation's current status. */
+							__( 'A PayPal IPN arrived for a donation that is already settled (%s). The status was left unchanged.', 'charitable' ),
+							isset( $charitable_statuses[ $charitable_donation_status ] ) ? $charitable_statuses[ $charitable_donation_status ] : $charitable_donation_status
+						)
+					);
+				}
+
+				die( esc_html( __( 'Donation Already Settled', 'charitable' ) ) );
 			}
 
 			/* Verify that the amount in the IPN matches the amount we expected. */

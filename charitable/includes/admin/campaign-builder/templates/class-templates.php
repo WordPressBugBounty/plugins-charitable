@@ -1775,7 +1775,10 @@ if ( ! class_exists( 'Charitable_Campaign_Builder_Templates' ) ) :
 		 */
 		private function output_template_item( $campaign_template_slug = '', $campaign_template_data = array(), $filter_include = array(), $filter_exclude = array(), $current_template_id = false ) {
 
-			$create_update_term  = isset( $_GET['campaign_id'] ) && 0 !== intval( $_GET['campaign_id'] ) ? esc_html__( 'Restart Campaign', 'charitable' ) : esc_html__( 'Create Campaign', 'charitable' ); // phpcs:ignore
+			// "Restart" only makes sense when the campaign already has a template. A campaign saved
+			// before a template was picked must get "Create", or the builder has no way forward.
+			$has_saved_template  = isset( $_GET['campaign_id'] ) && 0 !== intval( $_GET['campaign_id'] ) && ! empty( $current_template_id ); // phpcs:ignore
+			$create_update_term  = $has_saved_template ? esc_html__( 'Restart Campaign', 'charitable' ) : esc_html__( 'Create Campaign', 'charitable' );
 
 			if ( '' === trim( $campaign_template_slug ) || empty( $campaign_template_data ) ) {
 				return false;
@@ -1826,7 +1829,7 @@ if ( ! class_exists( 'Charitable_Campaign_Builder_Templates' ) ) :
 
 			}
 
-			$create_update_css    = isset( $_GET['campaign_id'] ) && 0 !== intval( $_GET['campaign_id'] ) ? 'update-campaign' : 'create-campaign'; // phpcs:ignore
+			$create_update_css    = $has_saved_template ? 'update-campaign' : 'create-campaign';
 			$template_code        = esc_attr( $campaign_template_slug );
 			$template_preview_url = charitable()->get_path( 'assets', false ) . 'images/campaign-builder/templates/' . $template_code . '/preview.png';
 			$template_description = esc_html( wp_strip_all_tags( $campaign_template_data['meta']['description'] ) );

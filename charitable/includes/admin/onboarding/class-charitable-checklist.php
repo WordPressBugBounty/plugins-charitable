@@ -1218,6 +1218,7 @@ if ( ! class_exists( 'Charitable_Checklist' ) ) :
 		 *
 		 * @since   1.8.5
 		 * @version 1.8.5.1
+		 * @version 1.8.15.4 Added capability check.
 		 */
 		public function maybe_activate_pro_after_onboarding() {
 
@@ -1230,6 +1231,41 @@ if ( ! class_exists( 'Charitable_Checklist' ) ) :
 			$activate_pro = get_option( 'charitable_activate_pro', false );
 
 			if ( ! $activate_pro ) {
+				return;
+			}
+
+			/*
+			 * This deactivates Charitable and activates Charitable Pro, so it needs
+			 * the capability WordPress requires for both.
+			 *
+			 * On admin.php the setup checklist screen is a gate of sorts: core
+			 * requires wp-admin/menu.php at admin.php:163, which ends by requiring
+			 * wp-admin/includes/menu.php, and that wp_die()s with 403 on
+			 * ! user_can_access_admin_page() at line 384 -- before
+			 * do_action( 'admin_init' ) at admin.php:180. So a user who cannot open
+			 * the checklist never reaches this handler there, and the screen is
+			 * registered on manage_charitable_settings, which is already distinct
+			 * from activate_plugins.
+			 *
+			 * That gate does not exist on every entry point, which is why the check
+			 * below is load-bearing rather than defence in depth: admin-ajax.php
+			 * (line 45) and admin-post.php (line 27) both fire admin_init without
+			 * ever loading menu.php, and admin-post.php fires it before its
+			 * is_user_logged_in() branch. A request carrying
+			 * ?page=charitable-setup-checklist to either endpoint reaches this
+			 * handler with no screen permission applied at all.
+			 *
+			 * The option is left in place on failure, so the next administrator to
+			 * open the checklist still completes the activation.
+			 *
+			 * No nonce: the trigger is an option set by the onboarding flow, which
+			 * is itself capability-checked, not a parameter supplied by the caller.
+			 * The option records the intent, and the redirect that consumes it
+			 * carries no nonce to verify.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! current_user_can( 'activate_plugins' ) ) {
 				return;
 			}
 

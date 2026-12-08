@@ -668,6 +668,50 @@ if ( ! class_exists( 'Charitable_Import_Items' ) ) :
 			$donations_added = 0;
 			$skipped         = 0;
 
+			/*
+			 * Suppress email for the duration of the import.
+			 *
+			 * This handler creates donations through charitable_create_donation(), which
+			 * fires charitable_after_save_donation, and that is hooked to the Donation
+			 * Receipt, New Donation and both Offline emails -- so without this, importing
+			 * historical donations emails a receipt to everyone who ever gave, plus a New
+			 * Donation notice to the site for each row. A 2,000-row export attempts 4,000
+			 * emails.
+			 *
+			 * 1.8.15.4 fixed this in Charitable_GiveWP_Importer and the changelog claims
+			 * the GiveWP migration no longer emails donors, but there are two GiveWP
+			 * donation importers on this one screen and this, the CSV one, had no block
+			 * of any kind. It is also the only usable route for anyone who has already
+			 * deactivated GiveWP or is importing onto a fresh site -- the ordinary shape
+			 * of a migration -- because render_givewp_migration_tool() renders only a
+			 * "GiveWP is not active on this site" notice in that case.
+			 *
+			 * This screen carries four donation-creating importers, not two, and the
+			 * other two are still unguarded. Givebutter CSV maps 'Succeeded' to
+			 * charitable-completed and goes through charitable_create_donation() like
+			 * this one. The Charitable JSON importer uses raw wp_insert_post(), so it
+			 * never fires charitable_after_save_donation -- but the Donation Receipt and
+			 * New Donation emails are ALSO hooked to the {approval_status}_donation
+			 * post-status transition (class-charitable-emails.php:77-78), which
+			 * wp_insert_post() does fire, so it emails too. Neither is claimed by the
+			 * changelog, so the release does not overclaim, and both are left for their
+			 * own change rather than widened into this one.
+			 *
+			 * The sibling's own methods are reused rather than duplicated, so there is a
+			 * single implementation to keep correct and this route also inherits its
+			 * shutdown-time unblock and its fatal-error passthrough. The loop below has
+			 * no early exit -- only continues -- so the unblock after it is reached on
+			 * every ordinary path, and those two inherited safety nets cover a fatal
+			 * inside charitable_create_donation().
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_email_block = class_exists( 'Charitable_GiveWP_Importer' ) ? Charitable_GiveWP_Importer::get_instance() : false;
+
+			if ( $charitable_email_block ) {
+				$charitable_email_block->start_blocking_emails();
+			}
+
 			while ( false !== ( $row = fgetcsv( $handle ) ) ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 				if ( count( $row ) < count( $headers ) ) {
 					++$skipped;
@@ -718,6 +762,10 @@ if ( ! class_exists( 'Charitable_Import_Items' ) ) :
 				} else {
 					++$skipped;
 				}
+			}
+
+			if ( $charitable_email_block ) {
+				$charitable_email_block->stop_blocking_emails();
 			}
 
 			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fclose

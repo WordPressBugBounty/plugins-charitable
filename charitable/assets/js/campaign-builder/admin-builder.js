@@ -964,6 +964,8 @@ var CharitableCampaignBuilder = window.CharitableCampaignBuilder || ( function( 
 			elements.$templatePreview.on( 'click', '.button.create-campaign', function( e ) {
 				e.preventDefault();
 
+				var theButton = $( this );
+
 				if ( app.hasTemplate() ) {
 
 					// Display error in modal window.
@@ -978,13 +980,14 @@ var CharitableCampaignBuilder = window.CharitableCampaignBuilder || ( function( 
 								btnClass: 'btn-confirm',
 								keys: [ 'enter' ],
 								action: function() {
-									s.templateID    = $( this ).closest('.charitable-template').data('template-code');
-									s.templateLabel = $( this ).closest('.charitable-template').data('template-label');
+									// `this` is the confirm dialog here, so read the template from the clicked button.
+									s.templateID    = theButton.closest('.charitable-template').data('template-code');
+									s.templateLabel = theButton.closest('.charitable-template').data('template-label');
 
-									s.primaryThemeColorBase = s.primaryThemeColor = $( this ).closest('.charitable-template').data('template-primary');
-									s.secondaryThemeColorBase = s.secondaryThemeColor = $( this ).closest('.charitable-template').data('template-secondary');
-									s.tertiaryThemeColorBase = s.tertiaryThemeColor = $( this ).closest('.charitable-template').data('template-tertiary');
-									s.buttonThemeColorBase = s.buttonThemeColor = $( this ).closest('.charitable-template').data('template-button');
+									s.primaryThemeColorBase = s.primaryThemeColor = theButton.closest('.charitable-template').data('template-primary');
+									s.secondaryThemeColorBase = s.secondaryThemeColor = theButton.closest('.charitable-template').data('template-secondary');
+									s.tertiaryThemeColorBase = s.tertiaryThemeColor = theButton.closest('.charitable-template').data('template-tertiary');
+									s.buttonThemeColorBase = s.buttonThemeColor = theButton.closest('.charitable-template').data('template-button');
 
 									elements.$primaryThemeColorBase.val( s.primaryThemeColorBase );
 									elements.$secondaryThemeColorBase.val( s.secondaryThemeColorBase );
@@ -1015,59 +1018,7 @@ var CharitableCampaignBuilder = window.CharitableCampaignBuilder || ( function( 
 
 				} else {
 
-					s.templateID    = $( this ).closest('.charitable-template').data('template-code');
-					s.templateLabel = $( this ).closest('.charitable-template').data('template-label');
-
-					// Auto-populate campaign title with template name if title is blank (for new campaigns only).
-					var $titleInput = $( 'input#charitable_settings_title' );
-					var currentTitle = $titleInput.val() || s.campaignTitle || '';
-					if ( ( ! currentTitle || $.trim( currentTitle ) === '' ) && s.templateLabel ) {
-						app.updateFormUI( 'title', s.templateLabel );
-					}
-
-					s.primaryThemeColorBase = s.primaryThemeColor = $( this ).closest('.charitable-template').data('template-primary');
-					s.secondaryThemeColorBase = s.secondaryThemeColor = $( this ).closest('.charitable-template').data('template-secondary');
-					s.tertiaryThemeColorBase = s.tertiaryThemeColor = $( this ).closest('.charitable-template').data('template-tertiary');
-					s.buttonThemeColorBase = s.buttonThemeColor = $( this ).closest('.charitable-template').data('template-button');
-
-					elements.$primaryThemeColorBase.val( s.primaryThemeColorBase );
-					elements.$secondaryThemeColorBase.val( s.secondaryThemeColorBase );
-					elements.$tertiaryThemeColorBase.val( s.tertiaryThemeColorBase );
-					elements.$buttonThemeColorBase.val( s.buttonThemeColorBase );
-
-					$('input[name="layout__advanced__theme_color_primary"]').val( s.primaryThemeColor );
-					$('input[name="layout__advanced__theme_color_secondary"]').val( s.secondaryThemeColor );
-					$('input[name="layout__advanced__theme_color_tertiary"]').val( s.tertiaryThemeColor );
-					$('input[name="layout__advanced__theme_color_button"]').val( s.buttonThemeColor );
-
-					document.querySelector('input[name="layout__advanced__theme_color_primary"]').dispatchEvent(new Event('input', { bubbles: true }));
-					document.querySelector('input[name="layout__advanced__theme_color_secondary"]').dispatchEvent(new Event('input', { bubbles: true }));
-					document.querySelector('input[name="layout__advanced__theme_color_tertiary"]').dispatchEvent(new Event('input', { bubbles: true }));
-					document.querySelector('input[name="layout__advanced__theme_color_button"]').dispatchEvent(new Event('input', { bubbles: true }));
-
-					app.updateTemplateID( s.templateID, s.templateLabel );
-					app.unforceTemplateSelect();
-					app.enableFormActions();
-					app.restartForm( s.templateID, 'design', s.templateLabel );
-					app.restartTemplateScreen( s.templateID );
-
-					if ( ! s.didInitHTMLEditorFields ) {
-
-						$( '.campaign-builder-htmleditor' ).each( function() {
-							app.initHTMLEditorFields( $( this ) );
-						});
-						$( '.campaign-builder-htmleditor-min' ).each( function() {
-							app.initHTMLEditorFields( $( this ), true );
-						});
-
-						s.didInitHTMLEditorFields = true;
-
-					}
-					// app.disableTemplateSelect();
-
-					CharitableUtils.triggerEvent( $builder, 'charitableCampaignFormScreen', [ s.templateID ]  );
-
-					// Shepherd.activeTour.next();
+					app.applyFirstTemplate( theButton );
 
 				}
 
@@ -1125,6 +1076,13 @@ var CharitableCampaignBuilder = window.CharitableCampaignBuilder || ( function( 
 				e.preventDefault();
 
 				var theButton = $( this );
+
+				// A saved campaign can still have no template (saved before one was picked).
+				// There is nothing to restart, so apply the chosen template as a first pick.
+				if ( ! app.hasTemplate() ) {
+					app.applyFirstTemplate( theButton );
+					return;
+				}
 
 				if ( app.hasTemplate() ) {
 
@@ -1197,6 +1155,80 @@ var CharitableCampaignBuilder = window.CharitableCampaignBuilder || ( function( 
 			} );
 
 			app.showUpgradeBanner();
+
+		},
+
+		/**
+		 * Apply a template to a campaign that does not have one yet.
+		 *
+		 * Used by "Create Campaign", and by "Restart Campaign" when the campaign
+		 * was saved before any template was picked (otherwise that button did nothing).
+		 *
+		 * @since 1.8.15.4
+		 *
+		 * @param {jQuery} $button The clicked template button.
+		 */
+		applyFirstTemplate: function( $button ) {
+
+			var $template = $button.closest( '.charitable-template' );
+
+			if ( ! $template.length || ! $template.data( 'template-code' ) ) {
+				return;
+			}
+
+			s.templateID    = $template.data('template-code');
+			s.templateLabel = $template.data('template-label');
+
+			// Auto-populate campaign title with template name if title is blank (for new campaigns only).
+			var $titleInput = $( 'input#charitable_settings_title' );
+			var currentTitle = $titleInput.val() || s.campaignTitle || '';
+			if ( ( ! currentTitle || $.trim( currentTitle ) === '' ) && s.templateLabel ) {
+				app.updateFormUI( 'title', s.templateLabel );
+			}
+
+			s.primaryThemeColorBase = s.primaryThemeColor = $template.data('template-primary');
+			s.secondaryThemeColorBase = s.secondaryThemeColor = $template.data('template-secondary');
+			s.tertiaryThemeColorBase = s.tertiaryThemeColor = $template.data('template-tertiary');
+			s.buttonThemeColorBase = s.buttonThemeColor = $template.data('template-button');
+
+			elements.$primaryThemeColorBase.val( s.primaryThemeColorBase );
+			elements.$secondaryThemeColorBase.val( s.secondaryThemeColorBase );
+			elements.$tertiaryThemeColorBase.val( s.tertiaryThemeColorBase );
+			elements.$buttonThemeColorBase.val( s.buttonThemeColorBase );
+
+			$('input[name="layout__advanced__theme_color_primary"]').val( s.primaryThemeColor );
+			$('input[name="layout__advanced__theme_color_secondary"]').val( s.secondaryThemeColor );
+			$('input[name="layout__advanced__theme_color_tertiary"]').val( s.tertiaryThemeColor );
+			$('input[name="layout__advanced__theme_color_button"]').val( s.buttonThemeColor );
+
+			document.querySelector('input[name="layout__advanced__theme_color_primary"]').dispatchEvent(new Event('input', { bubbles: true }));
+			document.querySelector('input[name="layout__advanced__theme_color_secondary"]').dispatchEvent(new Event('input', { bubbles: true }));
+			document.querySelector('input[name="layout__advanced__theme_color_tertiary"]').dispatchEvent(new Event('input', { bubbles: true }));
+			document.querySelector('input[name="layout__advanced__theme_color_button"]').dispatchEvent(new Event('input', { bubbles: true }));
+
+			app.updateTemplateID( s.templateID, s.templateLabel );
+			app.unforceTemplateSelect();
+			app.enableFormActions();
+			app.restartForm( s.templateID, 'design', s.templateLabel );
+			app.restartTemplateScreen( s.templateID );
+
+			if ( ! s.didInitHTMLEditorFields ) {
+
+				$( '.campaign-builder-htmleditor' ).each( function() {
+					app.initHTMLEditorFields( $( this ) );
+				});
+				$( '.campaign-builder-htmleditor-min' ).each( function() {
+					app.initHTMLEditorFields( $( this ), true );
+				});
+
+				s.didInitHTMLEditorFields = true;
+
+			}
+			// app.disableTemplateSelect();
+
+			CharitableUtils.triggerEvent( $builder, 'charitableCampaignFormScreen', [ s.templateID ]  );
+
+			// Shepherd.activeTour.next();
 
 		},
 

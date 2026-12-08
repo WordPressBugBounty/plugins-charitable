@@ -110,7 +110,8 @@ function campaign_is_campaign_builder_admin_page() { // phpcs:ignore WordPress.N
 /**
  * Get template data from an existing campaign.
  *
- * @since 1.8.0
+ * @since   1.8.0
+ * @version 1.8.15.4 Unserialize string-stored builder data; always return an array or false.
  *
  * @param int $campaign_id Form ID.
  */
@@ -122,21 +123,55 @@ function charitable_get_template_data_from_campaign( $campaign_id = false ) {
 
 	$settings = get_post_meta( $campaign_id, 'campaign_settings_v2', true );
 
-	if ( ! empty( $settings ) ) {
+	/*
+	 * Cope with builder data stored as a serialized string.
+	 *
+	 * get_post_meta() unserializes once, so a value that was stored already
+	 * serialized comes back as a string rather than an array.
+	 * Charitable_Campaign_Builder has unserialized that since 1.8.2
+	 * (class-charitable-campaign-builder.php:168) -- unserialized, not handled: for
+	 * anything that does not come back an array it fatals two lines later on
+	 * $campaign_data['id'] -- and this function did not unserialize at all, so the
+	 * two disagreed about the same campaign: callers testing
+	 * isset( $data['template_id'] ) on the string got false for a campaign that has
+	 * a template and a full saved layout. The Templates screen reads this to choose
+	 * between "Create Campaign" and "Restart Campaign", so every card offered to
+	 * create a template on a campaign that already had one, and no card showed as
+	 * active.
+	 *
+	 * @since 1.8.15.4
+	 */
+	if ( is_string( $settings ) ) {
+		$settings = maybe_unserialize( $settings );
+	}
+
+	/*
+	 * Only an array is returned, never whatever else maybe_unserialize() yielded.
+	 *
+	 * The sole caller (campaign-builder/templates/class-templates.php) array-subscripts
+	 * the result, and maybe_unserialize() can return an object, on which
+	 * isset( $result['template_id'] ) is a fatal rather than a harmless false. A
+	 * string or an int is merely useless there; an object breaks the screen. Before
+	 * this change the function could not return an object at all, so narrowing to an
+	 * array keeps that property instead of widening the contract.
+	 *
+	 * @since 1.8.15.4
+	 */
+	if ( is_array( $settings ) && ! empty( $settings ) ) {
 		return $settings;
 	}
 
-	if ( ! empty( $settings['template_id'] ) && ! empty( $settings['template_label'] ) ) {
-
-		return array(
-			'template_id' => esc_attr( $settings['template_id'] ),
-			esc_html( $settings['template_label'] ),
-		);
-
-	} else {
-
-		return false;
-	}
+	/*
+	 * A second block here tested $settings['template_id'] and built a two-element
+	 * array from it. It was unreachable: the return above took every non-empty value,
+	 * so anything reaching it was already empty, and the condition evaluated false for
+	 * every empty PHP value. Verified unreachable across the whole history of the
+	 * function, not only at its last revision. Removed rather than left to imply this
+	 * function has two return shapes.
+	 *
+	 * @since 1.8.15.4
+	 */
+	return false;
 }
 
 /**

@@ -1,3 +1,17 @@
+# 1.8.15.4
+
+* FIX: Activating Charitable Pro, including from the setup checklist, now requires permission to activate plugins and only proceeds for a request the site itself started. When it cannot go ahead it now explains why, instead of doing nothing.
+* FIX: Exporting donations or campaigns now requires permission to export reports, the export form is hidden from users without it, and downloading or printing a report requires full administrator permissions.
+* FIX: A password typed into the registration form is no longer echoed back into the page when the submission fails.
+* FIX: Minimum password length is now enforced and resetting a password now works when it contains a quote or a backslash.
+* FIX: Security: password changes now require the repeated password to match exactly and refuse an empty one.
+* FIX: Security: the donation form now accepts the recurring-donation amount token only on an actual recurring donation, and sanitizes every other value, so it can no longer be used to get past a campaign's minimum donation amount.
+* FIX: Security: a replayed or late Stripe, PayPal or Square notification can no longer mark a refunded, cancelled or failed donation as paid, mark a paid donation as failed, return it to pending, or reactivate a subscription that has already ended.
+* FIX: Cancelling a Square subscription now only fails the most recent donation if it is still pending, instead of failing one that was already paid.
+* FIX: Saving a Square connection now takes effect immediately, instead of leaving the previous settings cached for the rest of the request and longer on sites with a persistent object cache.
+* FIX: A campaign saved in the builder before a template was chosen can now be given one. Every template showed "Restart Campaign" and clicking it did nothing. The Design panel no longer logs a PHP warning for a campaign with no stored title.
+* FIX: Migrating from GiveWP no longer emails donors a receipt for the past donations it imports, or the site a notification for each one, whether the migration tool or the CSV import is used. The tool's email block previously had no effect.
+
 # 1.8.15.3
 
 * IMPROVED: System Info now reports which class runs each gateway, Stripe Connect status, license state and whether the Stripe platform fee applies.

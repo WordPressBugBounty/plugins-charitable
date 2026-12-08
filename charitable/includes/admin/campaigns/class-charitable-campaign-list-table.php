@@ -316,13 +316,24 @@ if ( ! class_exists( 'Charitable_Campaign_List_Table' ) ) :
 		 * Add modal template to footer.
 		 *
 		 * @since  1.6.0
+		 * @version 1.8.15.4 Only render the export form for users who can export.
 		 *
 		 * @return void
 		 */
 		public function modal_forms() {
 			if ( $this->is_campaigns_page() ) {
 				charitable_admin_view( 'campaigns-page/filter-form' );
-				charitable_admin_view( 'campaigns-page/export-form' );
+
+				/*
+				 * Carries wp_nonce_field( 'charitable_export_campaigns' ), so it is
+				 * gated on the export capability for the same reason as the donations
+				 * export form. See Charitable_Donation_List_Table::modal_forms().
+				 *
+				 * @since 1.8.15.4
+				 */
+				if ( current_user_can( 'export_charitable_reports' ) ) {
+					charitable_admin_view( 'campaigns-page/export-form' );
+				}
 			}
 		}
 

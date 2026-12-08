@@ -190,20 +190,82 @@ if ( ! class_exists( 'Charitable_Reset_Password_Form' ) ) :
 				return;
 			}
 
-			/* One of the passwords was not set. */
-			if ( ! isset( $_POST['pass1'] ) || ! isset( $_POST['pass2'] ) ) {
-				charitable_get_notices()->add_error( '<strong>ERROR:</strong> You must enter both passwords.', 'charitable' );
+			/*
+			 * The submitted passwords are read raw, deliberately.
+			 *
+			 * wp_magic_quotes() slashes $_POST and WordPress hashes the slashed
+			 * string: core's own reset handler passes $_POST['pass1'] straight to
+			 * reset_password(), and wp_signon() passes $_POST['pwd'] straight
+			 * through. So unslashing here stored a hash over the unslashed form
+			 * while login kept checking the slashed one, locking out every donor
+			 * whose new password contained a quote or a backslash -- the same
+			 * defect fixed in the profile form in 1.8.15.3.
+			 *
+			 * is_string() rather than a (string) cast, so that a `pass1[]=x`
+			 * submission becomes '' and is rejected below instead of raising
+			 * "Array to string conversion" on PHP 8.
+			 *
+			 * @since 1.8.15.4
+			 */
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Passwords are never sanitized, and must stay slashed: WordPress hashes the slashed value.
+			$pass1 = isset( $_POST['pass1'] ) && is_string( $_POST['pass1'] ) ? $_POST['pass1'] : '';
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- As above.
+			$pass2 = isset( $_POST['pass2'] ) && is_string( $_POST['pass2'] ) ? $_POST['pass2'] : '';
+
+			/*
+			 * One of the passwords was not set, or was submitted empty. isset()
+			 * alone accepted an empty string, which reset the account to an empty
+			 * password; core requires a non-empty value here too.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( '' === $pass1 || '' === $pass2 ) {
+				charitable_get_notices()->add_error( __( '<strong>ERROR:</strong> You must enter both passwords.', 'charitable' ) );
 				return;
 			}
 
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Password fields should not be sanitized
-			$pass1 = wp_unslash( $_POST['pass1'] );
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Password fields should not be sanitized
-			$pass2 = wp_unslash( $_POST['pass2'] );
-
-			/* The passwords do not match. */
-			if ( $pass1 != $pass2 ) {
+			/*
+			 * Strict comparison. With ==, PHP compares two numeric strings as
+			 * numbers, so "1e3" and "1000" matched and the account was set to
+			 * whichever field was read first -- a confirmation box that did not
+			 * confirm.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( $pass1 !== $pass2 ) {
 				charitable_get_notices()->add_error( __( '<strong>ERROR:</strong> The two passwords you entered don\'t match.', 'charitable' ) );
+				return;
+			}
+
+			/*
+			 * Enforce the same minimum length the other forms use.
+			 *
+			 * This handler does not go through Charitable_Form::check_required_fields(),
+			 * so it never saw the charitable_minimum_password_length floor: a donor
+			 * following a reset link could set a one-character password on an account
+			 * that was required to use eight at registration. Reading the filter here
+			 * rather than hardcoding 8 keeps a site that has raised or lowered the floor
+			 * consistent across all four forms that set a password.
+			 *
+			 * The password is measured with WordPress's added slashes removed.
+			 * wp_magic_quotes() has already escaped every quote and backslash in
+			 * $_POST, so strlen() on the raw value counts each of those twice and a
+			 * four-character password such as '''' clears an eight-character floor.
+			 * Only the measurement is unslashed: $pass1 stays slashed because that is
+			 * the value WordPress hashes.
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_min_length = apply_filters( 'charitable_minimum_password_length', 8 );
+
+			if ( strlen( wp_unslash( $pass1 ) ) < $charitable_min_length ) {
+				charitable_get_notices()->add_error(
+					sprintf(
+						/* translators: %d is the minimum password length required. */
+						__( 'Your password must be at least %d characters long.', 'charitable' ),
+						$charitable_min_length
+					)
+				);
 				return;
 			}
 

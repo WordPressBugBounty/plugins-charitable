@@ -1757,9 +1757,15 @@ if ( ! class_exists( 'Charitable_Setup' ) ) :
 
 			/*
 			 * Same reasoning as maybe_process_step(). This one additionally sets
-			 * charitable_activate_pro, which activate_pro_plugin_after_license_activation()
+			 * charitable_activate_pro, which Charitable_Checklist::maybe_activate_pro_after_onboarding()
 			 * consumes on the next admin_init -- a deferred plugin activation, which is
 			 * precisely what the capability check on ajax_activate_feature() blocks.
+			 *
+			 * Corrected in 1.8.15.4: this previously named
+			 * activate_pro_plugin_after_license_activation() as the consumer. That
+			 * function never reads this option -- it is driven by ?pro=activate -- and
+			 * the wrong name hid the fact that the real consumer had no capability
+			 * check of its own.
 			 *
 			 * @since 1.8.15.3
 			 */

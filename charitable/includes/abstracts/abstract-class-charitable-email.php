@@ -468,6 +468,23 @@ if ( ! class_exists( 'Charitable_Email' ) ) :
 		 * @return boolean
 		 */
 		public function send() {
+			/**
+			 * Filter whether to send this email at all.
+			 *
+			 * Returning false stops the email before it is built, so none of the work
+			 * of assembling it is done. Used to keep emails from going out during bulk
+			 * operations such as the GiveWP migration, which creates donations through
+			 * the same hooks a real donation uses.
+			 *
+			 * @since 1.8.15.4
+			 *
+			 * @param boolean           $send  Whether to send the email. Default true.
+			 * @param \Charitable_Email $email The email object.
+			 */
+			if ( ! apply_filters( 'charitable_send_email', true, $this ) ) {
+				return false;
+			}
+
 			// AJAX DEFERRAL: Prevent email HTML from contaminating AJAX JSON response
 			// when Oxygen page builder + Braintree + Recurring donations are active.
 			if ( $this->should_defer_ajax_send() ) {

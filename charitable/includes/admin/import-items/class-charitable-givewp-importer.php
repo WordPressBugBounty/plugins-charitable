@@ -44,6 +44,15 @@ if ( ! class_exists( 'Charitable_GiveWP_Importer' ) ) :
 		private $batch_size = 25;
 
 		/**
+		 * Whether emails are currently being blocked.
+		 *
+		 * @since 1.8.15.4
+		 *
+		 * @var bool
+		 */
+		private $emails_blocked = false;
+
+		/**
 		 * Create object instance.
 		 *
 		 * @since 1.8.10
@@ -239,18 +248,34 @@ if ( ! class_exists( 'Charitable_GiveWP_Importer' ) ) :
 
 			$dry_run = ! empty( $progress['options']['dry_run'] );
 
-			switch ( $phase ) {
-				case 'campaigns':
-					$processed = $this->import_campaigns_batch( $progress, $offset, $dry_run );
-					break;
+			// Block emails for the whole batch, so that every write path below is
+			// covered rather than just the donations phase. The import is driven by a
+			// series of AJAX requests, and filters do not persist between them, so
+			// this has to be re-applied on every batch.
+			if ( ! $dry_run ) {
+				$this->start_blocking_emails();
+			}
 
-				case 'donations':
-					$processed = $this->import_donations_batch( $progress, $offset, $dry_run );
-					break;
+			try {
+				switch ( $phase ) {
+					case 'campaigns':
+						$processed = $this->import_campaigns_batch( $progress, $offset, $dry_run );
+						break;
 
-				default:
-					$processed = 0;
-					break;
+					case 'donations':
+						$processed = $this->import_donations_batch( $progress, $offset, $dry_run );
+						break;
+
+					default:
+						$processed = 0;
+						break;
+				}
+			} finally {
+				// Always unblock, so a failure part way through a batch cannot leave
+				// site email blocked for the rest of the request.
+				if ( ! $dry_run ) {
+					$this->stop_blocking_emails();
+				}
 			}
 
 			if ( $processed < $this->batch_size ) {
@@ -391,10 +416,8 @@ if ( ! class_exists( 'Charitable_GiveWP_Importer' ) ) :
 				return 0;
 			}
 
-			// Block emails during bulk import.
-			if ( ! $dry_run ) {
-				$this->start_blocking_emails();
-			}
+			// Emails are blocked for the whole batch by run_batch(), which covers
+			// this phase as well as the campaigns phase.
 
 			foreach ( $payments as $payment ) {
 				// Check for duplicate.
@@ -485,10 +508,6 @@ if ( ! class_exists( 'Charitable_GiveWP_Importer' ) ) :
 				}
 			}
 
-			if ( ! $dry_run ) {
-				$this->stop_blocking_emails();
-			}
-
 			return count( $payments );
 		}
 
@@ -522,25 +541,149 @@ if ( ! class_exists( 'Charitable_GiveWP_Importer' ) ) :
 		}
 
 		/**
-		 * Block Charitable email notifications during bulk import.
+		 * Block email notifications during bulk import.
+		 *
+		 * Imported donations are created through charitable_create_donation(), which
+		 * fires the same hooks as a real donation, so without this the donor receipt
+		 * and the admin notification are sent for every historical donation imported.
 		 *
 		 * @since 1.8.10
+		 * @since 1.8.15.4 Block wp_mail() itself. Blocking only charitable_send_email
+		 *                 was not enough, as that stops Charitable's own emails but
+		 *                 not those an add-on or another plugin sends on the same hooks.
+		 * @since 1.8.15.4 Made public, so the GiveWP CSV importer in
+		 *                 Charitable_Import_Items can reuse this rather than duplicate
+		 *                 it, and registered a shutdown unblock because a die(), exit()
+		 *                 or fatal inside a batch never reaches the caller's finally.
 		 *
 		 * @return void
 		 */
-		private function start_blocking_emails() {
-			add_filter( 'charitable_send_email', '__return_false', 999 );
+		public function start_blocking_emails() {
+			if ( $this->emails_blocked ) {
+				return;
+			}
+
+			$this->emails_blocked = true;
+
+			// Block WordPress email delivery outright, which catches every email
+			// sent during the import, whoever sends it.
+			add_filter( 'pre_wp_mail', array( $this, 'block_wp_mail_during_import' ), 10, 2 );
+
+			// Also stop Charitable's own emails before they are built, so that no
+			// work is done for an email that is not going to be sent.
+			add_filter( 'charitable_send_email', array( $this, 'block_charitable_email_during_import' ), 999 );
+
+			/*
+			 * Unblock on shutdown as well as in the caller's finally.
+			 *
+			 * PHP does not run a finally for die(), exit() or wp_die(), any of which a
+			 * hook running inside the batch may reach, so the finally alone can leave
+			 * both filters registered for the whole of the shutdown phase. This method
+			 * is idempotent, so the shutdown pass is a no-op after a normal teardown.
+			 *
+			 * @since 1.8.15.4
+			 */
+			add_action( 'shutdown', array( $this, 'stop_blocking_emails' ), 0 );
 		}
 
 		/**
-		 * Unblock Charitable email notifications after bulk import.
+		 * Unblock email notifications after bulk import.
 		 *
 		 * @since 1.8.10
+		 * @since 1.8.15.4 Also removes the wp_mail() block.
 		 *
 		 * @return void
 		 */
-		private function stop_blocking_emails() {
-			remove_filter( 'charitable_send_email', '__return_false', 999 );
+		public function stop_blocking_emails() {
+			if ( ! $this->emails_blocked ) {
+				return;
+			}
+
+			$this->emails_blocked = false;
+
+			remove_filter( 'pre_wp_mail', array( $this, 'block_wp_mail_during_import' ), 10 );
+			remove_filter( 'charitable_send_email', array( $this, 'block_charitable_email_during_import' ), 999 );
+		}
+
+		/**
+		 * Stop Charitable building an email while an import is running.
+		 *
+		 * A bound method rather than '__return_false'. remove_filter() identifies a
+		 * callback by id, and every '__return_false' registered at the same priority
+		 * shares one id, so removing it would also unregister a site owner's own
+		 * add_filter( 'charitable_send_email', '__return_false', 999 ) for the rest of
+		 * that request, after any import batch, even one that processed no rows.
+		 *
+		 * Worth being exact about the history: no shipped release was affected.
+		 * apply_filters( 'charitable_send_email', ... ) did not exist before 1.8.15.4 --
+		 * this release added the call site -- so until now a site owner's filter on that
+		 * hook did nothing and there was nothing for an import to clobber. The collision
+		 * was created and closed inside one unreleased release. Nor is the snippet
+		 * documented anywhere; it is simply the obvious thing to write once the filter
+		 * exists, which is reason enough not to leave a trap under it.
+		 *
+		 * @since 1.8.15.4
+		 *
+		 * @return boolean False, always.
+		 */
+		public function block_charitable_email_during_import() {
+			return false;
+		}
+
+		/**
+		 * Prevent wp_mail() from sending while an import is running.
+		 *
+		 * Hooked to pre_wp_mail, which short-circuits wp_mail() when it is given a
+		 * non-null value. Returns true so that the caller sees the email as sent and
+		 * does not treat the import as a delivery failure.
+		 *
+		 * @since 1.8.15.4
+		 *
+		 * @param null|bool $short_circuit Short-circuit return value.
+		 * @param array     $atts          Array of the wp_mail() arguments.
+		 *
+		 * @return bool True, to report the email as handled without sending it.
+		 */
+		public function block_wp_mail_during_import( $short_circuit, $atts ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+
+			/*
+			 * Never swallow mail once the request has already died.
+			 *
+			 * WordPress registers its fatal error handler before the shutdown action is
+			 * wired up, so on a true fatal -- memory exhaustion is the realistic one for
+			 * a batch importer on a large GiveWP site -- WP_Fatal_Error_Handler runs
+			 * while this filter is still live and tries to email the administrator the
+			 * recovery-mode link. Swallowing it is worse than it sounds, because
+			 * WP_Recovery_Mode_Email_Service stores the 24-hour rate limit BEFORE it
+			 * sends: the administrator gets no link and cannot be sent another for a
+			 * day. The caller's finally does not run at all on a fatal, and a shutdown
+			 * hook runs only after that handler, so neither can help.
+			 *
+			 * The types mirror WP_Fatal_Error_Handler::should_handle_error() exactly,
+			 * including the wp_should_handle_php_error filter it consults, so the
+			 * passthrough is precisely as wide as core's own handling. An earlier
+			 * revision of this guessed the list: it added E_CORE_ERROR, which core never
+			 * handles and which can only be raised during PHP startup, and omitted
+			 * E_RECOVERABLE_ERROR, which core does handle -- leaving the swallowed
+			 * recovery email live for that one type.
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_last_error = error_get_last();
+
+			if ( null !== $charitable_last_error ) {
+				$charitable_fatal_types = array( E_ERROR, E_PARSE, E_USER_ERROR, E_COMPILE_ERROR, E_RECOVERABLE_ERROR );
+
+				if ( isset( $charitable_last_error['type'] ) && in_array( $charitable_last_error['type'], $charitable_fatal_types, true ) ) {
+					return $short_circuit;
+				}
+
+				if ( apply_filters( 'wp_should_handle_php_error', false, $charitable_last_error ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook, consulted to match WP_Fatal_Error_Handler.
+					return $short_circuit;
+				}
+			}
+
+			return true;
 		}
 
 		/**

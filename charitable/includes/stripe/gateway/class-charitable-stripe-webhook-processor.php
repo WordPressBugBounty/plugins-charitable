@@ -605,6 +605,86 @@ if ( ! class_exists( 'Charitable_Stripe_Webhook_Processor' ) ) :
 			}
 			// phpcs:enable
 
+			/*
+			 * Never resurrect a settled donation.
+			 *
+			 * This is the primary path that completes a Stripe donation -- the
+			 * checkout.session.completed docblock below points at this handler for
+			 * exactly that -- and it reached update_status( 'charitable-completed' )
+			 * with no status check at all. Stripe retries undelivered events for
+			 * days, and charge.refunded is dispatched to a different handler with no
+			 * ordering guarantee between them, so a refund followed by a retried
+			 * payment_intent.succeeded walked the donation back to Paid: the refund
+			 * is erased from the books and the amount re-enters the campaign total,
+			 * because charitable_approval_donation_statuses counts only
+			 * charitable-completed.
+			 *
+			 * 1.8.15.3 guarded the session handler's unpaid branch and 1.8.15.4 its
+			 * paid branch; both are the secondary path. Same allowlist here.
+			 *
+			 * The guard precedes the Connect log lines, which append on every retry. It
+			 * returns only after recording the charge id -- see the branch below.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! in_array( $donation->get_status(), array( 'charitable-pending', 'charitable-preapproved' ), true ) ) {
+				/*
+				 * The charge id is recorded even though the status is left alone.
+				 *
+				 * log_charge() is not a log write: it calls
+				 * set_gateway_transaction_id(), and _gateway_transaction_id is the
+				 * field process_refund() matches the incoming charge against.
+				 *
+				 * It is one of two writers, not the only one.
+				 * charitable_stripe_get_charge_id_for_donation()
+				 * (charitable-stripe-donation-functions.php:73) also writes it, and on
+				 * real data it is the dominant one: it scrapes the payments/pi_... line
+				 * out of the donation log when an administrator opens the donation
+				 * screen, so most populated values hold a pi_ id rather than a ch_ one.
+				 * That self-heal is also why the loss this branch prevents is permanent
+				 * rather than merely temporary -- once a pi_ id is written there, the
+				 * comparison against an incoming ch_ id can never match.
+				 *
+				 * A donation can legitimately be settled before this event arrives --
+				 * Stripe Checkout completes it from checkout.session.completed with no
+				 * ordering guarantee between the two events, the admin "sync pending
+				 * donations" tool completes it without a charge id, and an
+				 * administrator can mark it Paid by hand. Returning without this
+				 * write left _gateway_transaction_id empty, so a later refund from the
+				 * Stripe dashboard failed with "Charge ID does not match donation
+				 * reference on this site" and the donation stayed Paid, still counting
+				 * toward the campaign total -- the same harm this guard exists to
+				 * prevent, reached from the other side.
+				 *
+				 * log_charge() returns early when the stored value already matches, so
+				 * this costs nothing on a retry and appends no log line. Only the
+				 * non-Connect branch below ever sets this field, so only that case is
+				 * mirrored here -- which is also why the Connect check is made here
+				 * rather than something cheaper: diverging from the branch the main path
+				 * would have taken is worse than the check. On a Connect install whose
+				 * account_id is not yet cached, that check reaches get_site_account_id(),
+				 * which calls Stripe and then writes charitable_settings through
+				 * update_option(). That is pre-existing, and the main path calls it on
+				 * every non-settled webhook so the value caches almost immediately, but
+				 * it is a real cost on a path that previously had none.
+				 *
+				 * This records the charge id on refunded, failed and cancelled donations
+				 * too, which makes process_refund() -- itself carrying no status
+				 * allowlist -- reachable for them. The effect is bounded, not nothing:
+				 * Charitable_Donation::process_refund() clamps each campaign's share to
+				 * what has not already been refunded, so a replay adds zero.
+				 *
+				 * @since 1.8.15.4
+				 */
+				if ( ! $this->is_connect_webhook_for_connected_account() && isset( $payment_intent->charges->data[0]->id ) ) {
+					$settled_log = new Charitable_Stripe_Donation_Log( $donation );
+
+					$settled_log->log_charge( $payment_intent->charges->data[0]->id );
+				}
+
+				return __( 'Donation Webhook: Donation already settled, payment intent ignored', 'charitable' );
+			}
+
 			/* Update the donation log. */
 			$log = new Charitable_Stripe_Donation_Log( $donation );
 
@@ -652,11 +732,21 @@ if ( ! class_exists( 'Charitable_Stripe_Webhook_Processor' ) ) :
 		 * `payment_intent.payment_failed` event is also fired, so we
 		 * update the status of the donation when that is received.
 		 *
-		 * However, since the payment intent is not logged when the
-		 * donation is initially processed for Checkout, we record
-		 * the payment intent in the Donation log here.
+		 * This handler also records the payment intent in the Donation log.
 		 *
-		 * @since  1.4.0
+		 * It used to say that was necessary "since the payment intent is not logged
+		 * when the donation is initially processed for Checkout". That has not been
+		 * true since 2022: Charitable_Stripe_Gateway_Processor_Checkout records it
+		 * unconditionally right after the Session is created
+		 * (class-charitable-stripe-gateway-processor-checkout.php:99), and the Session
+		 * carries a payment_intent at creation on the pinned API version. The Elements
+		 * flow records it too. So the write here is a belt-and-braces one, not the only
+		 * one -- correcting this because the stale claim misled two separate revisions
+		 * of this release into reasoning about _stripe_payment_intent as though it
+		 * could be absent on a settled Checkout donation.
+		 *
+		 * @since   1.4.0
+		 * @version 1.8.15.4 Corrected a stale claim about where the payment intent is recorded.
 		 *
 		 * @param  object $event The Stripe event object.
 		 * @return string Response message.
@@ -752,6 +842,65 @@ if ( ! class_exists( 'Charitable_Stripe_Webhook_Processor' ) ) :
 				$log->log_payment_intent( $session->payment_intent );
 
 				return __( 'Session Webhook: Donation left pending, the session was not paid', 'charitable' );
+			}
+
+			/*
+			 * Never resurrect a settled donation.
+			 *
+			 * The same allowlist the unpaid path above uses, for the same reason and
+			 * against the same hazard: Stripe does not guarantee event order and
+			 * retries undelivered events for days, so a checkout.session.completed
+			 * event can arrive or be retried after the donation has been refunded,
+			 * cancelled or marked failed. Completing on that snapshot would erase the
+			 * refund or the recorded failure and report the donation as paid again.
+			 *
+			 * 1.8.15.3 fixed exactly this on the unpaid branch and left the paid
+			 * branch calling update_status( 'charitable-completed' ) unguarded.
+			 *
+			 * Placed ahead of the currency check because everything from here on
+			 * exists to complete the donation; a donation that is already settled
+			 * should take none of it, including appending another currency log line
+			 * on every retry.
+			 *
+			 * An already-completed donation returns here as well, but that is tidiness
+			 * rather than protection: update_status() already returns 0 when the new
+			 * status equals the old one (abstract-class-charitable-abstract-donation.php:971),
+			 * so a replay never re-completed the donation and never re-fired the
+			 * receipt email, and log_payment_intent() is itself idempotent. The states
+			 * this actually protects are refunded, cancelled and failed, which were
+			 * genuinely walked forward to completed.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! in_array( $donation->get_status(), array( 'charitable-pending', 'charitable-preapproved' ), true ) ) {
+				/*
+				 * The Payment Intent is deliberately NOT recorded here.
+				 *
+				 * An earlier revision of this release wrote it on this path, reasoning
+				 * that an administrator who marks a Checkout donation Paid by hand
+				 * before the webhook lands would otherwise leave _stripe_payment_intent
+				 * unset and have the donation skipped by the pending-donation sync tool
+				 * forever. That reasoning was wrong in its decisive part: the sync tool's
+				 * query pins post_status to charitable-pending
+				 * (class-charitable-stripe-admin.php:1013), so a donation an
+				 * administrator has marked Paid can never be returned by it whatever the
+				 * meta holds.
+				 *
+				 * Writing it was not merely useless. process_payment_intent_payment_failed()
+				 * matches a donation by _stripe_payment_intent and reaches
+				 * update_status( 'charitable-failed' ) with no status check of its own, so
+				 * recording the intent on a settled donation is what lets a late or
+				 * retried payment_intent.payment_failed walk a Paid donation to Failed.
+				 * The empty meta was the only thing keeping that handler off it.
+				 *
+				 * Contrast process_payment_intent_succeeded(), which does record its
+				 * charge id on the settled path: that field, _gateway_transaction_id, has
+				 * a consumer that needs it (process_refund()), and recording it opens
+				 * nothing.
+				 *
+				 * @since 1.8.15.4
+				 */
+				return __( 'Session Webhook: Donation already settled, session completion ignored', 'charitable' );
 			}
 
 			/*

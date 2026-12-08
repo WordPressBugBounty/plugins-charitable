@@ -120,12 +120,28 @@ if ( ! class_exists( 'Charitable_Registration_Form' ) ) :
 					'required' => true,
 					'value'    => isset( $_POST['user_login'] ) ? sanitize_text_field( wp_unslash( $_POST['user_login'] ) ) : '',
 				),
+
+				/*
+				 * No 'value' here, deliberately -- 1.8.15.4.
+				 *
+				 * The other fields are seeded from $_POST so the form can be redrawn with
+				 * what the donor typed after a failed submission. Doing that for the
+				 * password put the credential into the HTML as value="..." on every failed
+				 * registration, where it can be read from view-source, a saved page, a HAR
+				 * capture, the back/forward cache, or anything that caches the response.
+				 * Browsers do not restore a password field from markup anyway, so this only
+				 * ever leaked it.
+				 *
+				 * templates/form-fields/default.php now also refuses to render a value into
+				 * a password input, so an addon that registers one is covered too. Both
+				 * changes are kept: that template is theme-overridable, and a site carrying
+				 * its own copy would otherwise still leak this field.
+				 */
 				'user_pass'  => array(
 					'label'    => __( 'Password', 'charitable' ),
 					'type'     => 'password',
 					'priority' => 8,
 					'required' => true,
-					'value'    => isset( $_POST['user_pass'] ) ? sanitize_text_field( wp_unslash( $_POST['user_pass'] ) ) : '',
 				),
 			);
 			// phpcs:enable WordPress.Security.NonceVerification.Missing

@@ -1384,6 +1384,7 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 		 * Export donations.
 		 *
 		 * @since  1.3.0
+		 * @version 1.8.15.4 Added capability check.
 		 *
 		 * @return false|void Returns false if the export failed. Exits otherwise.
 		 */
@@ -1393,6 +1394,25 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 				return false;
 			}
 
+			/*
+			 * A nonce proves the request came from this site. It does not prove the
+			 * sender is allowed to export donor records, and it cannot: the nonce is
+			 * issued by a form on the donations list screen, which until this release
+			 * rendered for anyone holding edit_donations alone -- one capability below
+			 * the export_charitable_reports this report needs. That form is now gated
+			 * too (Charitable_Donation_List_Table::modal_forms()), but the capability
+			 * still belongs here, where the request is actually served.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! current_user_can( 'export_charitable_reports' ) ) {
+				wp_die(
+					esc_html__( 'You do not have permission to export donations.', 'charitable' ),
+					esc_html__( 'Permission denied.', 'charitable' ),
+					array( 'response' => 403 )
+				);
+			}
+
 			/**
 			 * Filter the donation export arguments.
 			 *
@@ -1400,6 +1420,16 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 			 *
 			 * @param array $args Export arguments.
 			 */
+
+			/*
+			 * Read once: this is also passed to charitable_donations_export_class
+			 * below, where reading $_GET['report_type'] unguarded raised an
+			 * "Undefined array key" warning on PHP 8 for a request that omitted it.
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_report_type = isset( $_GET['report_type'] ) ? sanitize_text_field( wp_unslash( $_GET['report_type'] ) ) : '';
+
 			$export_args = apply_filters(
 				'charitable_donations_export_args',
 				array(
@@ -1407,7 +1437,7 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 					'end_date'    => isset( $_GET['end_date'] ) ? sanitize_text_field( wp_unslash( $_GET['end_date'] ) ) : '',
 					'status'      => isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '',
 					'campaign_id' => isset( $_GET['campaign_id'] ) ? sanitize_text_field( wp_unslash( $_GET['campaign_id'] ) ) : '',
-					'report_type' => isset( $_GET['report_type'] ) ? sanitize_text_field( wp_unslash( $_GET['report_type'] ) ) : '',
+					'report_type' => $charitable_report_type,
 				)
 			);
 
@@ -1419,7 +1449,7 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 			 * @param string $report_type The type of report.
 			 * @param array  $args        Export arguments.
 			 */
-			$export_class = apply_filters( 'charitable_donations_export_class', 'Charitable_Export_Donations', esc_attr( $_GET['report_type'] ), $export_args ); // phpcs:ignore
+			$export_class = apply_filters( 'charitable_donations_export_class', 'Charitable_Export_Donations', esc_attr( $charitable_report_type ), $export_args );
 
 			new $export_class( $export_args );
 
@@ -1430,6 +1460,7 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 		 * Export campaigns.
 		 *
 		 * @since  1.6.0
+		 * @version 1.8.15.4 Added capability check.
 		 *
 		 * @return false|void Returns false if the export failed. Exits otherwise.
 		 */
@@ -1439,6 +1470,22 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 				return false;
 			}
 
+			/*
+			 * Same reasoning as export_donations(): the campaigns list screen issues
+			 * this nonce to anyone holding edit_campaigns, and the export carries
+			 * campaign creator names and email addresses, so the capability is
+			 * checked here rather than inferred from possession of the nonce.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! current_user_can( 'export_charitable_reports' ) ) {
+				wp_die(
+					esc_html__( 'You do not have permission to export campaigns.', 'charitable' ),
+					esc_html__( 'Permission denied.', 'charitable' ),
+					array( 'response' => 403 )
+				);
+			}
+
 			/**
 			 * Filter the campaign export arguments.
 			 *
@@ -1446,6 +1493,14 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 			 *
 			 * @param array $args Export arguments.
 			 */
+
+			/*
+			 * Read once, as in export_donations().
+			 *
+			 * @since 1.8.15.4
+			 */
+			$charitable_report_type = isset( $_GET['report_type'] ) ? sanitize_text_field( wp_unslash( $_GET['report_type'] ) ) : '';
+
 			$export_args = apply_filters(
 				'charitable_campaigns_export_args',
 				array(
@@ -1453,7 +1508,7 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 					'end_date_from' => isset( $_GET['end_date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['end_date_from'] ) ) : '',
 					'end_date_to'   => isset( $_GET['end_date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['end_date_to'] ) ) : '',
 					'status'        => isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '',
-					'report_type'   => isset( $_GET['report_type'] ) ? sanitize_text_field( wp_unslash( $_GET['report_type'] ) ) : '',
+					'report_type'   => $charitable_report_type,
 				)
 			);
 
@@ -1465,7 +1520,7 @@ if ( ! class_exists( 'Charitable_Admin' ) ) :
 			 * @param string $report_type The type of report.
 			 * @param array  $args        Export arguments.
 			 */
-			$export_class = apply_filters( 'charitable_campaigns_export_class', 'Charitable_Export_Campaigns', esc_attr( $_GET['report_type'] ), $export_args ); // phpcs:ignore
+			$export_class = apply_filters( 'charitable_campaigns_export_class', 'Charitable_Export_Campaigns', esc_attr( $charitable_report_type ), $export_args );
 
 			new $export_class( $export_args );
 

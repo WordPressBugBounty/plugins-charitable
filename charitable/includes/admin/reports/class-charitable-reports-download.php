@@ -59,6 +59,7 @@ if ( ! class_exists( 'Charitable_Reports_Download' ) ) :
 		 * Master function to generate the PDF.
 		 *
 		 * @since 1.8.1
+		 * @version 1.8.15.4 Added capability check.
 		 */
 		public function generate_pdf() {
 
@@ -69,6 +70,22 @@ if ( ! class_exists( 'Charitable_Reports_Download' ) ) :
 
 			// check nonce.
 			if ( ! wp_verify_nonce( $_POST['charitable_export_report_nonce'], 'charitable_export_report' ) ) { // phpcs:ignore
+				return;
+			}
+
+			/*
+			 * check for admin.
+			 *
+			 * This is the dispatcher for every report in this class, and it was the
+			 * only handler here without this check -- the five siblings below each
+			 * carry it in this exact position. The reports screen is registered on
+			 * manage_charitable_settings, so a campaign_manager could obtain the
+			 * nonce and reach report output that those siblings deliberately refuse
+			 * them.
+			 *
+			 * @since 1.8.15.4
+			 */
+			if ( ! current_user_can( 'manage_options' ) ) {
 				return;
 			}
 
